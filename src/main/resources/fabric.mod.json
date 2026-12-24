@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "id": "ottermap",
+  "version": "${version}",
+  "name": "OtterMap",
+  "description": "Lightweight mergeable Minecraft map mod with combat radar, history, importers, and P2P sharing.",
+  "authors": [
+    "0ttr"
+  ],
+  "contact": {
+    "homepage": "https://github.com/0ttr-hq/ottermap",
+    "sources": "https://github.com/0ttr-hq/ottermap"
+  },
+  "license": "MIT",
+  "icon": "assets/ottermap/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.otterhq.ottermap.OtterMap"
+    ],
+    "client": [
+      "com.otterhq.ottermap.OtterMapClient"
+    ],
+    "modmenu": [
+      "com.otterhq.ottermap.config.ModMenuIntegration"
+    ]
+  },
+  "mixins": [
+    "ottermap.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "~${minecraft_version}",
+    "java": ">=21",
+    "fabric-api": "*"
+  },
+  "suggests": {
+    "modmenu": ">=13.0.0"
+  }
+}
