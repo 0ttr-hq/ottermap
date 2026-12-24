@@ -151,14 +151,14 @@ public final class JourneyMapImporter implements MapImporter {
                     // This is an mp/sp routing prefix — iterate over actual server dirs inside.
                     try (DirectoryStream<Path> serverDirs = Files.newDirectoryStream(topDir, Files::isDirectory)) {
                         for (Path serverDir : serverDirs) {
-                            discoverServerDir(sources, serverDir, fallbackDimension);
+                            discoverServerDir(sources, serverDir, fallbackServerId, fallbackDimension);
                         }
                     } catch (IOException ignored) {
                         // Skip unreadable routing directories.
                     }
                 } else {
                     // Could be a server dir directly (non-standard layout) or a dimension dir.
-                    discoverServerDir(sources, topDir, fallbackDimension);
+                    discoverServerDir(sources, topDir, fallbackServerId, fallbackDimension);
                 }
             }
         } catch (IOException ignored) {
@@ -171,13 +171,14 @@ public final class JourneyMapImporter implements MapImporter {
     /**
      * Processes a single server directory, discovering dimension subdirectories within it.
      */
-    private static void discoverServerDir(List<DimensionSource> sources, Path serverDir, String fallbackDimension) {
+    private static void discoverServerDir(List<DimensionSource> sources, Path serverDir, String fallbackServerId, String fallbackDimension) {
         String detectedServer = MapStorage.sanitizeId(serverDir.getFileName().toString());
         if (detectedServer.isBlank()) return;
 
         // Check if this is a dimension dir directly (user passed server dir).
         if (isDimensionDir(serverDir)) {
-            addPreferredLayerSource(sources, serverDir, detectedServer, jmDimensionName(serverDir.getFileName().toString()));
+            // The directory is a dimension, not a server — use the fallback server ID.
+            addPreferredLayerSource(sources, serverDir, fallbackServerId, jmDimensionName(serverDir.getFileName().toString()));
             return;
         }
 

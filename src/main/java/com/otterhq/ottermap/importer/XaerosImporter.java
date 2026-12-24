@@ -375,7 +375,7 @@ public final class XaerosImporter implements MapImporter {
                 boolean notWater = (overlayParams & 0x01) != 0;
                 int overlayColorType = (overlayParams >> 8) & 0x0F;
                 boolean opacityGt1 = (overlayParams & 0x10) != 0;
-                if (!notWater) {
+                if (notWater) {
                     in.readInt(); // overlayBlockState
                 }
                 if (overlayColorType == 2) {

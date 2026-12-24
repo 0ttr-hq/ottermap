@@ -25,6 +25,8 @@ dependencies {
 
     // Zstd decompression for CivModern importer (bundled in mod jar).
     include(implementation("com.github.luben:zstd-jni:1.5.6-8")!!)
+    // SQLite JDBC driver for CivModern importer (bundled in mod jar).
+    include(implementation("org.xerial:sqlite-jdbc:3.47.2.0")!!)
 
     testImplementation("org.junit.jupiter:junit-jupiter:5.11.4")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")

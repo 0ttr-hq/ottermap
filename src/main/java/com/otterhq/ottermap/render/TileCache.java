@@ -176,12 +176,12 @@ public final class TileCache {
      * invalidations arriving <em>during</em> the render will set it again.
      */
     private void scheduleLocked(TileRenderer.TileKey key) {
+        if (!inFlight.add(key)) {
+            return; // A render is already in-flight; leave dirty flag intact so onRenderComplete re-schedules.
+        }
         TileEntry entry = entries.get(key);
         if (entry != null) {
-            entry.dirty = false;
-        }
-        if (!inFlight.add(key)) {
-            return;
+            entry.dirty = false; // Clear only after confirming we will actually submit a new render.
         }
         renderer.submitRender(key, this::onRenderComplete);
     }
