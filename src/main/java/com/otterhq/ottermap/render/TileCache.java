@@ -26,6 +26,8 @@ public final class TileCache {
     private final Object lock = new Object();
     private final LinkedHashMap<TileRenderer.TileKey, TileEntry> entries = new LinkedHashMap<>(64, 0.75f, true);
     private final Set<TileRenderer.TileKey> inFlight = new HashSet<>();
+    /** Tracks invalidations that arrive while an initial render (no entry yet) is in-flight. */
+    private final Set<TileRenderer.TileKey> pendingDirty = new HashSet<>();
     private final ConcurrentLinkedQueue<PendingUpload> pendingUploads = new ConcurrentLinkedQueue<>();
     private final ConcurrentLinkedQueue<Identifier> pendingDestroys = new ConcurrentLinkedQueue<>();
     private final AtomicLong version = new AtomicLong(0L);
@@ -112,17 +114,16 @@ public final class TileCache {
         int uploaded = 0;
         PendingUpload upload;
         while (uploaded < maxUploadsPerFrame && (upload = pendingUploads.poll()) != null) {
-            TileEntry entry;
             int[] pixelsSnapshot;
             synchronized (lock) {
-                entry = entries.get(upload.key);
+                TileEntry entry = entries.get(upload.key);
                 if (entry == null || entry.pixels != upload.pixels) {
                     continue;
                 }
                 // Snapshot under lock to prevent eviction racing with the GPU upload below.
                 pixelsSnapshot = entry.pixels;
             }
-            uploadToGpu(textureManager, entry, pixelsSnapshot);
+            uploadToGpu(textureManager, upload.key, pixelsSnapshot);
             uploaded++;
         }
     }
@@ -142,6 +143,8 @@ public final class TileCache {
             }
             inFlight.removeIf(key -> (serverId == null || serverId.isEmpty() || key.serverId().equals(serverId))
                     && (dimension == null || dimension.isEmpty() || key.dimension().equals(dimension)));
+            pendingDirty.removeIf(key -> (serverId == null || serverId.isEmpty() || key.serverId().equals(serverId))
+                    && (dimension == null || dimension.isEmpty() || key.dimension().equals(dimension)));
         }
         version.incrementAndGet();
     }
@@ -155,14 +158,28 @@ public final class TileCache {
         renderer.shutdown();
     }
 
+    /**
+     * Marks an existing entry dirty. If the entry does not exist yet but a render is in-flight,
+     * records the key in {@link #pendingDirty} so the render callback can re-schedule.
+     */
     private void markDirtyLocked(TileRenderer.TileKey key) {
         TileEntry entry = entries.get(key);
         if (entry != null) {
             entry.dirty = true;
+        } else if (inFlight.contains(key)) {
+            pendingDirty.add(key);
         }
     }
 
+    /**
+     * Schedules an async render for the given key. Clears the entry's dirty flag so that only
+     * invalidations arriving <em>during</em> the render will set it again.
+     */
     private void scheduleLocked(TileRenderer.TileKey key) {
+        TileEntry entry = entries.get(key);
+        if (entry != null) {
+            entry.dirty = false;
+        }
         if (!inFlight.add(key)) {
             return;
         }
@@ -172,21 +189,21 @@ public final class TileCache {
     private void onRenderComplete(TileRenderer.TileKey key, int[] pixels) {
         synchronized (lock) {
             inFlight.remove(key);
+            boolean wasPendingDirty = pendingDirty.remove(key);
             TileEntry entry = entries.get(key);
             if (entry == null) {
                 entry = new TileEntry(key);
                 entries.put(key, entry);
-                entry.dirty = false;
-            } else if (entry.dirty) {
-                // A chunk invalidation arrived while this render was in-flight.
-                // Keep dirty=true so the next getTilePixels re-renders with fresh data.
-                // Still update pixels so we have *something* to show.
-            } else {
-                entry.dirty = false;
             }
+            // If a new invalidation arrived during the render, the entry needs another render pass.
+            boolean needsRerender = entry.dirty || wasPendingDirty;
             entry.pixels = pixels;
+            entry.dirty = false; // Always clear; scheduleLocked will re-submit if needed.
             evictExcessLocked();
             pendingUploads.add(new PendingUpload(key, pixels));
+            if (needsRerender) {
+                scheduleLocked(key);
+            }
         }
         version.incrementAndGet();
     }
@@ -209,11 +226,22 @@ public final class TileCache {
         }
     }
 
-    private void uploadToGpu(TextureManager textureManager, TileEntry entry, int[] pixels) {
+    /**
+     * Uploads pixel data to a GPU texture. All reads of shared entry state happen under {@link #lock};
+     * the entry is verified to still reside in the cache to avoid leaking GL textures for evicted tiles.
+     */
+    private void uploadToGpu(TextureManager textureManager, TileRenderer.TileKey key, int[] pixels) {
         int size = TileRenderer.TILE_PIXELS;
         NativeImage image;
         boolean register;
+        NativeImageBackedTexture textureRef;
+        Identifier textureIdRef;
+
         synchronized (lock) {
+            TileEntry entry = entries.get(key);
+            if (entry == null) {
+                return; // Evicted while queued; skip.
+            }
             if (entry.texture == null || entry.texture.getImage() == null) {
                 image = new NativeImage(NativeImage.Format.RGBA, size, size, false);
                 entry.texture = new NativeImageBackedTexture(image);
@@ -227,6 +255,9 @@ public final class TileCache {
                 }
                 register = false;
             }
+            // Capture stable references before releasing the lock.
+            textureRef = entry.texture;
+            textureIdRef = entry.textureId;
         }
 
         for (int y = 0; y < size; y++) {
@@ -235,9 +266,9 @@ public final class TileCache {
                 image.setColorArgb(x, y, pixels[rowOffset + x]);
             }
         }
-        entry.texture.upload();
+        textureRef.upload();
         if (register) {
-            textureManager.registerTexture(entry.textureId, entry.texture);
+            textureManager.registerTexture(textureIdRef, textureRef);
         }
     }
 

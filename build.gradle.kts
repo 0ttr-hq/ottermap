@@ -23,6 +23,9 @@ dependencies {
     modImplementation("net.fabricmc.fabric-api:fabric-api:${property("fabric_version")}")
     modCompileOnly("com.terraformersmc:modmenu:${property("modmenu_version")}")
 
+    // Zstd decompression for CivModern importer (bundled in mod jar).
+    include(implementation("com.github.luben:zstd-jni:1.5.6-8")!!)
+
     testImplementation("org.junit.jupiter:junit-jupiter:5.11.4")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }

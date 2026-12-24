@@ -16,6 +16,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Stream;
 import javax.imageio.ImageIO;
@@ -23,14 +24,20 @@ import javax.imageio.ImageIO;
 /**
  * Importer for JourneyMap PNG region tiles and JSON metadata under {@code .minecraft/journeymap/data/}.
  * <p>
- * JourneyMap layout: {@code journeymap/data/<server>/DIM0/day/<rx>,<rz>.png}.
- * When importing from the top-level data directory, all server/dimension combinations are discovered
- * automatically. When a subdirectory is passed directly, it falls back to caller-supplied serverId/dimension.
+ * JourneyMap layout (multiplayer): {@code journeymap/data/mp/<server>/DIM0/day/<rx>,<rz>.png}.<br>
+ * JourneyMap layout (singleplayer): {@code journeymap/data/sp/<world>/DIM0/day/<rx>,<rz>.png}.<br>
+ * The {@code mp} and {@code sp} directories are routing prefixes, not server IDs.
+ * Only the {@code day} layer is imported by default; other layers (night, topo, caves) are skipped
+ * to avoid overwriting surface map data with alternate-layer renders.
  */
 public final class JourneyMapImporter implements MapImporter {
     private static final int REGION_CHUNKS = 32;
     // Known JourneyMap dimension directory prefixes/names.
     private static final String[] DIM_PREFIXES = {"DIM", "the_nether", "the_end", "overworld"};
+    // JourneyMap routing prefixes (multiplayer / singleplayer).
+    private static final Set<String> ROUTING_PREFIXES = Set.of("mp", "sp");
+    // The preferred layer for surface map import.
+    private static final String PREFERRED_LAYER = "day";
 
     @Override
     public String getId() {
@@ -121,8 +128,10 @@ public final class JourneyMapImporter implements MapImporter {
 
     /**
      * Discovers server/dimension pairs from JourneyMap's data directory.
-     * Layout: {@code journeymap/data/<server>/DIM0/day/...}
-     * DIM0 = overworld, DIM-1 = nether, DIM1 = end. Also handles custom dimension names.
+     * <p>
+     * Standard layout: {@code journeymap/data/{mp,sp}/<server>/DIM0/day/...}<br>
+     * The mp/sp directories are routing prefixes, not server identifiers. The actual server name
+     * is the directory <em>inside</em> mp or sp. Only the preferred layer (day) is imported.
      */
     private static List<DimensionSource> discoverSources(Path sourceDir, String fallbackServerId, String fallbackDimension) {
         List<DimensionSource> sources = new ArrayList<>();
@@ -133,26 +142,23 @@ public final class JourneyMapImporter implements MapImporter {
             return sources;
         }
 
-        // Try JourneyMap's standard layout: <server>/<DIMn>/<layer>/
-        try (DirectoryStream<Path> serverDirs = Files.newDirectoryStream(sourceDir, Files::isDirectory)) {
-            for (Path serverDir : serverDirs) {
-                String detectedServer = MapStorage.sanitizeId(serverDir.getFileName().toString());
-                if (detectedServer.isBlank()) continue;
+        // Try JourneyMap's standard layout: {mp,sp}/<server>/<DIMn>/<layer>/
+        try (DirectoryStream<Path> topDirs = Files.newDirectoryStream(sourceDir, Files::isDirectory)) {
+            for (Path topDir : topDirs) {
+                String topName = topDir.getFileName().toString();
 
-                // Check if this is a dimension dir directly (user passed server dir).
-                if (isDimensionDir(serverDir)) {
-                    String dim = jmDimensionName(serverDir.getFileName().toString());
-                    addLayerSources(sources, serverDir, fallbackServerId, dim);
-                    continue;
-                }
-
-                try (DirectoryStream<Path> dimDirs = Files.newDirectoryStream(serverDir, Files::isDirectory)) {
-                    for (Path dimDir : dimDirs) {
-                        String dim = jmDimensionName(dimDir.getFileName().toString());
-                        addLayerSources(sources, dimDir, detectedServer, dim);
+                if (ROUTING_PREFIXES.contains(topName.toLowerCase())) {
+                    // This is an mp/sp routing prefix — iterate over actual server dirs inside.
+                    try (DirectoryStream<Path> serverDirs = Files.newDirectoryStream(topDir, Files::isDirectory)) {
+                        for (Path serverDir : serverDirs) {
+                            discoverServerDir(sources, serverDir, fallbackDimension);
+                        }
+                    } catch (IOException ignored) {
+                        // Skip unreadable routing directories.
                     }
-                } catch (IOException ignored) {
-                    // Skip unreadable server directories.
+                } else {
+                    // Could be a server dir directly (non-standard layout) or a dimension dir.
+                    discoverServerDir(sources, topDir, fallbackDimension);
                 }
             }
         } catch (IOException ignored) {
@@ -163,18 +169,50 @@ public final class JourneyMapImporter implements MapImporter {
     }
 
     /**
-     * JourneyMap stores tiles inside layer subdirs (day, night, topo, etc.).
-     * Add a source for each layer dir that contains PNGs, or for the dim dir itself if flat.
+     * Processes a single server directory, discovering dimension subdirectories within it.
      */
-    private static void addLayerSources(List<DimensionSource> sources, Path dimDir, String serverId, String dimension) {
+    private static void discoverServerDir(List<DimensionSource> sources, Path serverDir, String fallbackDimension) {
+        String detectedServer = MapStorage.sanitizeId(serverDir.getFileName().toString());
+        if (detectedServer.isBlank()) return;
+
+        // Check if this is a dimension dir directly (user passed server dir).
+        if (isDimensionDir(serverDir)) {
+            addPreferredLayerSource(sources, serverDir, detectedServer, jmDimensionName(serverDir.getFileName().toString()));
+            return;
+        }
+
+        try (DirectoryStream<Path> dimDirs = Files.newDirectoryStream(serverDir, Files::isDirectory)) {
+            for (Path dimDir : dimDirs) {
+                String dim = jmDimensionName(dimDir.getFileName().toString());
+                addPreferredLayerSource(sources, dimDir, detectedServer, dim);
+            }
+        } catch (IOException ignored) {
+            // Skip unreadable server directories.
+        }
+    }
+
+    /**
+     * JourneyMap stores tiles inside layer subdirs (day, night, topo, etc.).
+     * Only the preferred layer (day) is added as a source for surface map import.
+     * If the dim dir itself contains PNGs (flat layout), use it directly.
+     */
+    private static void addPreferredLayerSource(List<DimensionSource> sources, Path dimDir, String serverId, String dimension) {
         if (containsPngs(dimDir)) {
             sources.add(new DimensionSource(dimDir, serverId, dimension));
             return;
         }
+        // Look for the preferred layer first.
+        Path preferredDir = dimDir.resolve(PREFERRED_LAYER);
+        if (Files.isDirectory(preferredDir) && (containsPngs(preferredDir) || hasSubdirWithPngs(preferredDir))) {
+            sources.add(new DimensionSource(preferredDir, serverId, dimension));
+            return;
+        }
+        // Fall back to the first layer that has PNGs (but only one, to avoid merging different layers).
         try (DirectoryStream<Path> layerDirs = Files.newDirectoryStream(dimDir, Files::isDirectory)) {
             for (Path layerDir : layerDirs) {
                 if (containsPngs(layerDir) || hasSubdirWithPngs(layerDir)) {
                     sources.add(new DimensionSource(layerDir, serverId, dimension));
+                    return;
                 }
             }
         } catch (IOException ignored) {
