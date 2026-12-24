@@ -7,6 +7,7 @@ import com.otterhq.ottermap.storage.MergeEngine;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -21,8 +22,11 @@ import javax.imageio.ImageIO;
 
 /**
  * Importer for Xaero's World Map / Minimap archives located under {@code .minecraft/XaeroWorldMap/}.
- * Scans ZIP region files ({@code <rx>_<rz>.zip}), derives timestamps from file modification times,
- * and converts recognized color/biome tile entries into {@link ChunkData} snapshots.
+ * <p>
+ * Xaero's directory layout: {@code XaeroWorldMap/<server>/<dimension>/region_rx_rz.zip}.
+ * When importing from the top-level directory, all server/dimension combinations are discovered
+ * and imported into their corresponding OtterMap storage slots. When a specific subdirectory is
+ * passed (e.g. a single dimension folder), it falls back to the caller-supplied serverId and dimension.
  */
 public final class XaerosImporter implements MapImporter {
     private static final int REGION_CHUNKS = 32;
@@ -53,52 +57,127 @@ public final class XaerosImporter implements MapImporter {
     ) {
         return CompletableFuture.supplyAsync(() -> {
             long startMs = System.currentTimeMillis();
-            List<Path> zipFiles = new ArrayList<>();
-            if (Files.isDirectory(sourceDir)) {
-                try (Stream<Path> walk = Files.walk(sourceDir)) {
-                    walk.filter(p -> Files.isRegularFile(p) && p.getFileName().toString().endsWith(".zip"))
-                            .forEach(zipFiles::add);
-                } catch (IOException ex) {
-                    return new ImportResult(getId(), 0, 0, 0, 1,
-                            System.currentTimeMillis() - startMs,
-                            "Failed scanning Xaero's directory: " + ex.getMessage());
-                }
+
+            // Discover server/dimension subdirectories if the top-level XaeroWorldMap dir is given.
+            List<DimensionSource> sources = discoverSources(sourceDir, serverId, dimension);
+            if (sources.isEmpty()) {
+                return new ImportResult(getId(), 0, 0, 0, 0,
+                        System.currentTimeMillis() - startMs,
+                        "No Xaero's region archives found.");
             }
 
-            int total = zipFiles.size();
+            int totalFiles = 0;
             int imported = 0;
             int skipped = 0;
             int errors = 0;
 
-            for (int i = 0; i < total; i++) {
-                Path file = zipFiles.get(i);
-                if (progress != null) {
-                    progress.onProgress(i + 1, total, "Scanning " + file.getFileName());
-                }
-                int[] regionCoords = MapImporter.parseRegionCoords(file.getFileName().toString());
-                if (regionCoords == null) {
+            for (DimensionSource src : sources) {
+                List<Path> zipFiles = new ArrayList<>();
+                try (Stream<Path> walk = Files.walk(src.path)) {
+                    walk.filter(p -> Files.isRegularFile(p) && p.getFileName().toString().endsWith(".zip"))
+                            .forEach(zipFiles::add);
+                } catch (IOException ex) {
+                    errors++;
                     continue;
                 }
 
-                try {
-                    long timestamp = Files.getLastModifiedTime(file).toMillis();
-                    List<ChunkData> extracted = extractRegionArchive(file, regionCoords[0], regionCoords[1], timestamp);
-                    if (!extracted.isEmpty()) {
-                        MergeEngine.MergeResult res = MergeEngine.mergeChunks(storage, serverId, dimension, extracted);
-                        imported += res.added() + res.updated();
-                        skipped += res.skippedOlder();
-                        errors += res.failed();
+                totalFiles += zipFiles.size();
+                for (int i = 0; i < zipFiles.size(); i++) {
+                    Path file = zipFiles.get(i);
+                    if (progress != null) {
+                        progress.onProgress(totalFiles - zipFiles.size() + i + 1, totalFiles,
+                                "Scanning " + src.serverId + "/" + src.dimension + "/" + file.getFileName());
                     }
-                } catch (IOException ex) {
-                    errors++;
+                    int[] regionCoords = MapImporter.parseRegionCoords(file.getFileName().toString());
+                    if (regionCoords == null) {
+                        continue;
+                    }
+
+                    try {
+                        long timestamp = Files.getLastModifiedTime(file).toMillis();
+                        List<ChunkData> extracted = extractRegionArchive(file, regionCoords[0], regionCoords[1], timestamp);
+                        if (!extracted.isEmpty()) {
+                            MergeEngine.MergeResult res = MergeEngine.mergeChunks(storage, src.serverId, src.dimension, extracted);
+                            imported += res.added() + res.updated();
+                            skipped += res.skippedOlder();
+                            errors += res.failed();
+                        }
+                    } catch (IOException ex) {
+                        errors++;
+                    }
                 }
             }
 
-            String summary = "Scanned " + total + " Xaero's region archive(s); imported "
+            String summary = "Scanned " + totalFiles + " Xaero's region archive(s) across "
+                    + sources.size() + " dimension(s); imported "
                     + imported + " chunk(s), skipped " + skipped + " older.";
-            return new ImportResult(getId(), total, imported, skipped, errors,
+            return new ImportResult(getId(), totalFiles, imported, skipped, errors,
                     System.currentTimeMillis() - startMs, summary);
         });
+    }
+
+    /**
+     * Discovers server/dimension pairs from the Xaero's directory tree.
+     * Layout: {@code XaeroWorldMap/<server-name>/<dimension>/...}
+     * Falls back to caller-supplied serverId/dimension when the directory doesn't match the expected layout.
+     */
+    private static List<DimensionSource> discoverSources(Path sourceDir, String fallbackServerId, String fallbackDimension) {
+        List<DimensionSource> sources = new ArrayList<>();
+
+        // Check if sourceDir itself contains ZIP files (single dimension folder).
+        if (containsZips(sourceDir)) {
+            sources.add(new DimensionSource(sourceDir, fallbackServerId, MapStorage.normalizeDimensionId(fallbackDimension)));
+            return sources;
+        }
+
+        // Try two-level structure: <server>/<dimension>/
+        try (DirectoryStream<Path> serverDirs = Files.newDirectoryStream(sourceDir, Files::isDirectory)) {
+            for (Path serverDir : serverDirs) {
+                String detectedServer = MapStorage.sanitizeId(serverDir.getFileName().toString());
+                if (detectedServer.isBlank()) continue;
+
+                // Check if this directory directly contains ZIPs (single server, dimension is the dir name).
+                if (containsZips(serverDir)) {
+                    sources.add(new DimensionSource(serverDir, detectedServer, MapStorage.normalizeDimensionId(fallbackDimension)));
+                    continue;
+                }
+
+                try (DirectoryStream<Path> dimDirs = Files.newDirectoryStream(serverDir, Files::isDirectory)) {
+                    for (Path dimDir : dimDirs) {
+                        String dimName = MapStorage.normalizeDimensionId(dimDir.getFileName().toString());
+                        if (containsZips(dimDir) || hasSubdirWithZips(dimDir)) {
+                            sources.add(new DimensionSource(dimDir, detectedServer, dimName));
+                        }
+                    }
+                } catch (IOException ignored) {
+                    // Skip unreadable server directories.
+                }
+            }
+        } catch (IOException ignored) {
+            // Fall back to flat scan.
+            sources.add(new DimensionSource(sourceDir, fallbackServerId, MapStorage.normalizeDimensionId(fallbackDimension)));
+        }
+
+        return sources;
+    }
+
+    private static boolean containsZips(Path dir) {
+        try (DirectoryStream<Path> stream = Files.newDirectoryStream(dir, "*.zip")) {
+            return stream.iterator().hasNext();
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
+    private static boolean hasSubdirWithZips(Path dir) {
+        try (DirectoryStream<Path> stream = Files.newDirectoryStream(dir, Files::isDirectory)) {
+            for (Path sub : stream) {
+                if (containsZips(sub)) return true;
+            }
+        } catch (IOException e) {
+            // ignore
+        }
+        return false;
     }
 
     private static List<ChunkData> extractRegionArchive(Path zipPath, int regionX, int regionZ, long timestamp)
@@ -160,5 +239,8 @@ public final class XaerosImporter implements MapImporter {
             }
         }
         return result;
+    }
+
+    private record DimensionSource(Path path, String serverId, String dimension) {
     }
 }

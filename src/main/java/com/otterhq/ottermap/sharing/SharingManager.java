@@ -168,18 +168,23 @@ public final class SharingManager {
                 handleChunkBatch(client, peer, normPeer, dim, payload);
             }
             case SYNC_COMPLETE -> {
-                int received = receivedChunkCounts.getOrDefault(normPeer, 0);
-                acceptedPeers.remove(normPeer);
-                pendingManifests.remove(normPeer);
-                String serverId = serverIdSupplier.get();
-                if (serverId != null && !serverId.isBlank()) {
-                    try {
-                        storage.updateLastSyncTimestamp(serverId, dim, peer, System.currentTimeMillis());
-                    } catch (IOException ignored) {
-                        // Best-effort metadata update.
+                // Process on executor to ensure all preceding CHUNK_BATCH tasks complete first.
+                executor.execute(() -> {
+                    int received = receivedChunkCounts.getOrDefault(normPeer, 0);
+                    acceptedPeers.remove(normPeer);
+                    pendingManifests.remove(normPeer);
+                    String serverId = serverIdSupplier.get();
+                    if (serverId != null && !serverId.isBlank()) {
+                        try {
+                            storage.updateLastSyncTimestamp(serverId, dim, peer, System.currentTimeMillis());
+                        } catch (IOException ignored) {
+                            // Best-effort metadata update.
+                        }
                     }
-                }
-                sendChat(client, "§aMap sync complete with §f" + peer + "§a (received " + received + " chunks).");
+                    int finalReceived = received;
+                    client.execute(() ->
+                            sendChat(client, "§aMap sync complete with §f" + peer + "§a (received " + finalReceived + " chunks)."));
+                });
             }
             case ERROR -> {
                 String msg = payload.data().length > 0
@@ -230,7 +235,7 @@ public final class SharingManager {
     ) {
         int total = Math.max(1, payload.total());
         int seq = payload.sequence();
-        if (seq < 0 || seq >= total) {
+        if (seq < 0 || seq >= total || total > 256) {
             return;
         }
         ManifestAssembly assembly = pendingManifests.computeIfAbsent(normPeer, k -> new ManifestAssembly(total));

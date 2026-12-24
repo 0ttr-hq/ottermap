@@ -60,8 +60,10 @@ public final class VoxelMapImporter implements MapImporter {
                             "Failed reading VoxelMap cache: " + ex.getMessage());
                 }
             }
-            String summary = "Detected " + scanned + " VoxelMap cache archive(s). Binary decoder stub pending full parser.";
-            return new ImportResult(getId(), scanned, 0, 0, 0,
+            String summary = "Detected " + scanned + " VoxelMap cache archive(s). "
+                    + "VoxelMap uses a proprietary binary format; import is not yet supported. "
+                    + "Export your VoxelMap data to PNG tiles to import manually.";
+            return new ImportResult(getId(), scanned, 0, 0, scanned > 0 ? 0 : 1,
                     System.currentTimeMillis() - startMs, summary);
         });
     }

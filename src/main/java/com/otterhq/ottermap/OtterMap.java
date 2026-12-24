@@ -42,7 +42,13 @@ public final class OtterMap implements ModInitializer {
                         payload.total(),
                         payload.data()
                 );
-                ServerPlayNetworking.send(target, relayed);
+                if (ServerPlayNetworking.canSend(target, MapPayload.ID)) {
+                    ServerPlayNetworking.send(target, relayed);
+                } else {
+                    byte[] msg = ("Peer does not have OtterMap installed.").getBytes(StandardCharsets.UTF_8);
+                    ServerPlayNetworking.send(sender, new MapPayload(
+                            MapPayload.MessageType.ERROR, targetName, payload.dimension(), 0, 0, msg));
+                }
             });
         });
 

@@ -66,8 +66,10 @@ public final class CivModernImporter implements MapImporter {
                             "Failed reading CivModern directory: " + ex.getMessage());
                 }
             }
-            String summary = "Detected " + scanned + " CivModern file(s). Format decoder stub pending full parser.";
-            return new ImportResult(getId(), scanned, 0, 0, 0,
+            String summary = "Detected " + scanned + " CivModern file(s). "
+                    + "CivModern uses a proprietary binary format; import is not yet supported. "
+                    + "Export your CivModern data to PNG tiles to import manually.";
+            return new ImportResult(getId(), scanned, 0, 0, scanned > 0 ? 0 : 1,
                     System.currentTimeMillis() - startMs, summary);
         });
     }

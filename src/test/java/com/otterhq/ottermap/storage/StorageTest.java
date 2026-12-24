@@ -146,7 +146,7 @@ class StorageTest {
                 final int threadId = t;
                 tasks.add(() -> {
                     for (int i = 0; i < 20; i++) {
-                        int cx = threadId * 10 + i;
+                        int cx = threadId * 20 + i;
                         storage.saveChunk("mc.example.com", "minecraft:overworld",
                                 sampleChunk(cx, 0, 1000L + i, "minecraft:stone", 64 + (i % 8), i % 15, 0));
                     }

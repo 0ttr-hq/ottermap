@@ -113,13 +113,16 @@ public final class TileCache {
         PendingUpload upload;
         while (uploaded < maxUploadsPerFrame && (upload = pendingUploads.poll()) != null) {
             TileEntry entry;
+            int[] pixelsSnapshot;
             synchronized (lock) {
                 entry = entries.get(upload.key);
                 if (entry == null || entry.pixels != upload.pixels) {
                     continue;
                 }
+                // Snapshot under lock to prevent eviction racing with the GPU upload below.
+                pixelsSnapshot = entry.pixels;
             }
-            uploadToGpu(textureManager, entry, upload.pixels);
+            uploadToGpu(textureManager, entry, pixelsSnapshot);
             uploaded++;
         }
     }
@@ -173,9 +176,15 @@ public final class TileCache {
             if (entry == null) {
                 entry = new TileEntry(key);
                 entries.put(key, entry);
+                entry.dirty = false;
+            } else if (entry.dirty) {
+                // A chunk invalidation arrived while this render was in-flight.
+                // Keep dirty=true so the next getTilePixels re-renders with fresh data.
+                // Still update pixels so we have *something* to show.
+            } else {
+                entry.dirty = false;
             }
             entry.pixels = pixels;
-            entry.dirty = false;
             evictExcessLocked();
             pendingUploads.add(new PendingUpload(key, pixels));
         }
@@ -204,14 +213,20 @@ public final class TileCache {
         int size = TileRenderer.TILE_PIXELS;
         NativeImage image;
         boolean register;
-        if (entry.texture == null || entry.texture.getImage() == null) {
-            image = new NativeImage(NativeImage.Format.RGBA, size, size, false);
-            entry.texture = new NativeImageBackedTexture(image);
-            entry.textureId = Identifier.of("ottermap", "dynamic/tile_" + textureSeq.incrementAndGet());
-            register = true;
-        } else {
-            image = entry.texture.getImage();
-            register = false;
+        synchronized (lock) {
+            if (entry.texture == null || entry.texture.getImage() == null) {
+                image = new NativeImage(NativeImage.Format.RGBA, size, size, false);
+                entry.texture = new NativeImageBackedTexture(image);
+                entry.textureId = Identifier.of("ottermap", "dynamic/tile_" + textureSeq.incrementAndGet());
+                register = true;
+            } else {
+                image = entry.texture.getImage();
+                if (image == null) {
+                    // Texture was closed between the check and here; skip upload.
+                    return;
+                }
+                register = false;
+            }
         }
 
         for (int y = 0; y < size; y++) {
