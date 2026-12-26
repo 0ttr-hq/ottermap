@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "id": "ottermap",
+  "version": "${version}",
+  "name": "OtterMap",
+  "description": "Lightweight mergeable Minecraft map mod written in Kotlin with combat radar, history, importers, and P2P sharing.",
+  "authors": [
+    "0ttr"
+  ],
+  "contact": {
+    "homepage": "https://github.com/0ttr-hq/ottermap",
+    "sources": "https://github.com/0ttr-hq/ottermap"
+  },
+  "license": "MIT",
+  "icon": "assets/ottermap/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      {
+        "adapter": "kotlin",
+        "value": "com.otterhq.ottermap.fabric26.OtterMapMod"
+      }
+    ],
+    "client": [
+      {
+        "adapter": "kotlin",
+        "value": "com.otterhq.ottermap.fabric26.OtterMapClient"
+      }
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=${loader_version}",
+    "minecraft": "~${minecraft_version}",
+    "java": ">=25",
+    "fabric-api": "*",
+    "fabric-language-kotlin": ">=${flk_version}"
+  }
+}

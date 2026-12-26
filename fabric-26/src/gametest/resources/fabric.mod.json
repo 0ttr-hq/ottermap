@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "ottermap-gametest",
+  "version": "1.0.0",
+  "name": "OtterMap Client GameTest",
+  "environment": "client",
+  "entrypoints": {
+    "fabric-client-gametest": [
+      "com.otterhq.ottermap.fabric26.gametest.OtterMapGameTest"
+    ]
+  },
+  "depends": {
+    "ottermap": "*",
+    "fabric-client-gametest-api-v1": "*"
+  }
+}

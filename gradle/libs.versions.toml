@@ -1,0 +1,29 @@
+[versions]
+kotlin = "2.5.0"
+kotlinx-serialization = "1.13.0"
+loom = "1.19.7"
+fabric-loader = "0.20.1"
+flk = "1.14.4+kotlin.2.5.0"
+mc26 = "26.4"
+fapi26 = "0.169.4+26.4"
+mc121 = "1.21.4"
+fapi121 = "0.119.2+1.21.4"
+junit = "5.11.4"
+
+[libraries]
+kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinx-serialization" }
+fabric-loader = { module = "net.fabricmc:fabric-loader", version.ref = "fabric-loader" }
+fabric-language-kotlin = { module = "net.fabricmc:fabric-language-kotlin", version.ref = "flk" }
+minecraft-v26 = { module = "com.mojang:minecraft", version.ref = "mc26" }
+fabric-api-v26 = { module = "net.fabricmc.fabric-api:fabric-api", version.ref = "fapi26" }
+minecraft-v121 = { module = "com.mojang:minecraft", version.ref = "mc121" }
+fabric-api-v121 = { module = "net.fabricmc.fabric-api:fabric-api", version.ref = "fapi121" }
+junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }
+junit-jupiter = { module = "org.junit.jupiter:junit-jupiter" }
+junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher" }
+
+[plugins]
+kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
+kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
+fabric-loom = { id = "net.fabricmc.fabric-loom", version.ref = "loom" }
+fabric-loom-remap = { id = "net.fabricmc.fabric-loom-remap", version.ref = "loom" }

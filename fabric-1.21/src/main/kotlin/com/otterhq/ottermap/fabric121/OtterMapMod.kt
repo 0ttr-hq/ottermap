@@ -1,0 +1,49 @@
+package com.otterhq.ottermap.fabric121
+
+import com.otterhq.ottermap.core.sharing.ShareMessageKind
+import com.otterhq.ottermap.core.sharing.WireSharePacket
+import com.otterhq.ottermap.fabric121.net.MapPayload
+import net.fabricmc.api.ModInitializer
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking
+import org.slf4j.Logger
+import org.slf4j.LoggerFactory
+
+object OtterMapMod : ModInitializer {
+    const val MOD_ID = "ottermap"
+    val LOGGER: Logger = LoggerFactory.getLogger(MOD_ID)
+
+    override fun onInitialize() {
+        PayloadTypeRegistry.playC2S().register(MapPayload.TYPE, MapPayload.CODEC)
+        PayloadTypeRegistry.playS2C().register(MapPayload.TYPE, MapPayload.CODEC)
+
+        ServerPlayNetworking.registerGlobalReceiver(MapPayload.TYPE) { payload, context ->
+            val sender = context.player()
+            val pkt = payload.packet
+            val targetName = pkt.peerName
+            context.server().execute {
+                val target = context.server().playerList.getPlayerByName(targetName)
+                if (target == null) {
+                    val msg = "Player is not online: $targetName".encodeToByteArray()
+                    ServerPlayNetworking.send(
+                        sender,
+                        MapPayload(WireSharePacket(ShareMessageKind.ERROR, targetName, pkt.dimension, 0, 0, msg))
+                    )
+                    return@execute
+                }
+                val relayed = MapPayload(pkt.copy(peerName = sender.scoreboardName))
+                if (ServerPlayNetworking.canSend(target, MapPayload.TYPE)) {
+                    ServerPlayNetworking.send(target, relayed)
+                } else {
+                    val msg = "Peer does not have OtterMap installed.".encodeToByteArray()
+                    ServerPlayNetworking.send(
+                        sender,
+                        MapPayload(WireSharePacket(ShareMessageKind.ERROR, targetName, pkt.dimension, 0, 0, msg))
+                    )
+                }
+            }
+        }
+
+        LOGGER.info("OtterMap initialized (MC 1.21.4).")
+    }
+}
