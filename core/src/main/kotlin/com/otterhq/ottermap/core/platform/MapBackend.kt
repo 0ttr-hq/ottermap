@@ -31,10 +31,10 @@ class MapBackend(
     shareTransport: ShareTransport,
     fallbackColorResolver: ((String) -> Int?)? = null
 ) {
-    val configStore = ConfigStore(host.configDir.resolve("ottermap.json"))
+    val configStore = ConfigStore(host.configDir.resolve("stitchmap.json"))
     val config: OtterMapConfig get() = configStore.current
 
-    private val storageRoot = host.gameDir.resolve("ottermap")
+    private val storageRoot = host.gameDir.resolve("stitchmap")
     val historyManager: HistoryManager
     val storage: MapStorage
     val waypointManager: WaypointManager

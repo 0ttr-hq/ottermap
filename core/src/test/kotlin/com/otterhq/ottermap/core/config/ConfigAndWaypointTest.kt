@@ -4,6 +4,7 @@ import com.otterhq.ottermap.core.command.CommandModel
 import com.otterhq.ottermap.core.command.RegionBox
 import com.otterhq.ottermap.core.model.DimensionId
 import com.otterhq.ottermap.core.model.Waypoint
+import com.otterhq.ottermap.core.render.StitchmapPalette
 import com.otterhq.ottermap.core.waypoint.WaypointManager
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -19,7 +20,7 @@ class ConfigAndWaypointTest {
 
     @Test
     fun configPersistsValidatesAndCycles() {
-        val cfgPath = tempDir.resolve("ottermap.json")
+        val cfgPath = tempDir.resolve("stitchmap.json")
         val store = ConfigStore(cfgPath)
         val loaded = store.load()
         assertEquals(128, loaded.minimap.size)
@@ -55,16 +56,28 @@ class ConfigAndWaypointTest {
 
         val reloaded = WaypointManager(root)
         assertEquals(1, reloaded.listWaypoints("srv", DimensionId.OVERWORLD).size)
-        assertNotNull(reloaded.getWaypoint("srv", DimensionId.THE_NETHER, "Hub"))
+        val hub = reloaded.getWaypoint("srv", DimensionId.THE_NETHER, "Hub")
+        assertNotNull(hub)
+        assertTrue(hub!!.color in StitchmapPalette.WAYPOINTS)
         assertTrue(reloaded.removeWaypoint("srv", DimensionId.OVERWORLD, "Base"))
         assertTrue(reloaded.listWaypoints("srv", DimensionId.OVERWORLD).isEmpty())
     }
 
     @Test
-    fun commandModelParsesRegionBounds() {
+    fun commandModelParsesRegionBoundsAndUsesStitchmapBranding() {
         assertEquals(RegionBox(1, -2, 1, -2), CommandModel.parseRegionBounds("1,-2"))
         assertEquals(RegionBox(-1, -1, 2, 3), CommandModel.parseRegionBounds("-1,-1:2,3"))
         assertNull(CommandModel.parseRegionBounds("bad"))
         assertNull(CommandModel.parseRegionBounds("1,2:3"))
+
+        val help = CommandModel.helpLines()
+        assertTrue(help.first().contains("Stitchmap Commands"))
+        assertTrue(help.any { it.contains("/stitchmap config") })
+        assertTrue(help.any { it.contains(".stitchmap-export") })
+        assertTrue(help.none { it.contains("ottermap", ignoreCase = true) })
+
+        val exportPath = CommandModel.resolveExportPath(tempDir, "srv", DimensionId.OVERWORLD, null, 42L)
+        assertEquals(tempDir.resolve("stitchmap").resolve("exports"), exportPath.parent)
+        assertTrue(exportPath.fileName.toString().endsWith(".stitchmap-export"))
     }
 }

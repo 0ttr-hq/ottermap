@@ -1,0 +1,21 @@
+{
+  "category.stitchmap.general": "Stitchmap",
+  "key.category.stitchmap.general": "Stitchmap",
+  "key.stitchmap.open_map": "Toggle Fullscreen Map",
+  "key.stitchmap.toggle_minimap": "Toggle Minimap",
+  "key.stitchmap.zoom_in": "Zoom Minimap In",
+  "key.stitchmap.zoom_out": "Zoom Minimap Out",
+  "key.stitchmap.toggle_radar": "Toggle Entity Radar",
+  "screen.stitchmap.map.title": "Stitchmap",
+  "screen.stitchmap.config.title": "Stitchmap Configuration",
+  "screen.stitchmap.map.search_placeholder": "x z",
+  "screen.stitchmap.map.go": "Go",
+  "screen.stitchmap.map.center": "Center",
+  "screen.stitchmap.map.config": "Config",
+  "screen.stitchmap.map.surface": "Surface",
+  "screen.stitchmap.map.cave": "Cave",
+  "screen.stitchmap.map.dim.overworld": "Overworld",
+  "screen.stitchmap.map.dim.nether": "Nether",
+  "screen.stitchmap.map.dim.end": "End",
+  "text.stitchmap.config.saved": "Stitchmap configuration saved."
+}

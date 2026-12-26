@@ -14,7 +14,7 @@ import net.fabricmc.loader.api.FabricLoader
 class OtterMapGameTest : FabricClientGameTest {
     override fun runTest(context: ClientGameTestContext) {
         val loader = FabricLoader.getInstance()
-        check(loader.isModLoaded("ottermap")) { "ottermap mod must be loaded" }
+        check(loader.isModLoaded("stitchmap")) { "stitchmap mod must be loaded" }
         check(loader.isModLoaded("fabric-language-kotlin")) { "fabric-language-kotlin must be loaded" }
 
         context.worldBuilder().create().use { world ->
@@ -46,11 +46,11 @@ class OtterMapGameTest : FabricClientGameTest {
             val distinctColors = pixels.asSequence().filter { (it ushr 24) > 0 }.toSet()
             check(distinctColors.size > 1) { "Rendered tile must contain non-zero color variance (got ${distinctColors.size})" }
 
-            context.takeScreenshot(TestScreenshotOptions.of("ottermap-1.21-minimap").disableCounterPrefix())
+            context.takeScreenshot(TestScreenshotOptions.of("stitchmap-1.21-minimap").disableCounterPrefix())
 
             context.runOnClient<RuntimeException> { mc -> mc.setScreen(FullscreenMapScreen()) }
             context.waitTicks(10)
-            context.takeScreenshot(TestScreenshotOptions.of("ottermap-1.21-fullscreen").disableCounterPrefix())
+            context.takeScreenshot(TestScreenshotOptions.of("stitchmap-1.21-fullscreen").disableCounterPrefix())
             context.runOnClient<RuntimeException> { mc -> mc.setScreen(null) }
 
             val serverId = OtterMapClient.activeServerId

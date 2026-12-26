@@ -9,16 +9,16 @@ data class RegionBox(val minRx: Int, val minRz: Int, val maxRx: Int, val maxRz: 
 
 object CommandModel {
     fun helpLines(): List<String> = listOf(
-        "§b=== OtterMap Commands ===",
-        "§f/ottermap config §7- Open OtterMap configuration screen",
-        "§f/ottermap share <player> §7- Request P2P map sync",
-        "§f/ottermap accept|deny <player> §7- Respond to share request",
-        "§f/ottermap export [region] §7- Export dimension or rx,rz / rx1,rz1:rx2,rz2",
-        "§f/ottermap import <file> §7- Import .ottermap-export archive",
-        "§f/ottermap import-from <xaeros|journeymap|civmodern|voxelmap>",
-        "§f/ottermap clear [dimension] §7- Clear stored map data",
-        "§f/ottermap waypoint add <name> [x y z] §7- Add waypoint",
-        "§f/ottermap waypoint list | remove <name>"
+        "§b=== Stitchmap Commands ===",
+        "§f/stitchmap config §7- Open Stitchmap configuration screen",
+        "§f/stitchmap share <player> §7- Request P2P map sync",
+        "§f/stitchmap accept|deny <player> §7- Respond to share request",
+        "§f/stitchmap export [region] §7- Export dimension or rx,rz / rx1,rz1:rx2,rz2",
+        "§f/stitchmap import <file> §7- Import .stitchmap-export archive",
+        "§f/stitchmap import-from <xaeros|journeymap|civmodern|voxelmap>",
+        "§f/stitchmap clear [dimension] §7- Clear stored map data",
+        "§f/stitchmap waypoint add <name> [x y z] §7- Add waypoint",
+        "§f/stitchmap waypoint list | remove <name>"
     )
 
     fun parseRegionBounds(raw: String): RegionBox? {
@@ -45,14 +45,14 @@ object CommandModel {
     ): Path {
         val suffix = regionArg?.trim()?.replace(':', '_')?.replace(',', '.') ?: "full"
         val fileName = "$serverId-${dimension.value}-$suffix-$timestampMs${ExportImport.EXTENSION}"
-        return gameDir.resolve("ottermap").resolve("exports").resolve(fileName)
+        return gameDir.resolve("stitchmap").resolve("exports").resolve(fileName)
     }
 
     fun resolveImportPath(gameDir: Path, fileArg: String): Path {
         val trimmed = fileArg.trim()
         val direct = Path.of(trimmed)
         if (direct.isAbsolute || direct.exists()) return direct
-        val exportsCandidate = gameDir.resolve("ottermap").resolve("exports").resolve(trimmed)
+        val exportsCandidate = gameDir.resolve("stitchmap").resolve("exports").resolve(trimmed)
         return if (exportsCandidate.exists()) exportsCandidate else gameDir.resolve(trimmed)
     }
 

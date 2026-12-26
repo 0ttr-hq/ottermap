@@ -15,12 +15,12 @@ import kotlin.io.path.inputStream
 import kotlin.io.path.outputStream
 
 /**
- * Out-of-band export and import for `.ottermap-export` (OMEX v1) archives.
+ * Out-of-band export and import for `.stitchmap-export` (OMEX v1) archives.
  */
 object ExportImport {
     val MAGIC = byteArrayOf('O'.code.toByte(), 'M'.code.toByte(), 'E'.code.toByte(), 'X'.code.toByte())
     const val FORMAT_VERSION = 1
-    const val EXTENSION = ".ottermap-export"
+    const val EXTENSION = ".stitchmap-export"
 
     fun exportDimension(
         storage: MapStorage,

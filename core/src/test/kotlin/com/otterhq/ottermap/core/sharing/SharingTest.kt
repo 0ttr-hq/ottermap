@@ -26,11 +26,12 @@ class SharingTest {
                 src.saveChunk("s", DimensionId.OVERWORLD, StorageTest.sampleChunk(0, 0, 1000L, "minecraft:grass_block", 64, 0, Argb.TRANSPARENT))
                 src.saveChunk("s", DimensionId.OVERWORLD, StorageTest.sampleChunk(40, 40, 1000L, "minecraft:sand", 65, 0, Argb.TRANSPARENT))
 
-                val fullExport = tempDir.resolve("full.ottermap-export")
+                val fullExport = tempDir.resolve("full.stitchmap-export")
+                assertEquals(".stitchmap-export", ExportImport.EXTENSION)
                 assertEquals(2, ExportImport.exportDimension(src, "s", DimensionId.OVERWORLD, fullExport))
                 assertEquals(DimensionId.OVERWORLD, ExportImport.readExportDimension(fullExport))
 
-                val partialExport = tempDir.resolve("partial.ottermap-export")
+                val partialExport = tempDir.resolve("partial.stitchmap-export")
                 assertEquals(1, ExportImport.exportRegions(src, "s", DimensionId.OVERWORLD, 0, 0, 0, 0, partialExport))
 
                 val partialRes = ExportImport.importFile(dst, "s", null, partialExport)

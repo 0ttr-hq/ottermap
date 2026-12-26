@@ -14,7 +14,7 @@ import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.network.chat.Component
 
-class FullscreenMapScreen : Screen(Component.translatable("screen.ottermap.map.title")) {
+class FullscreenMapScreen : Screen(Component.translatable("screen.stitchmap.map.title")) {
     private val backend = OtterMapClient.backend
     private val textureStore = OtterMapClient.textureStore
     private val serverId = OtterMapClient.activeServerId
@@ -37,21 +37,21 @@ class FullscreenMapScreen : Screen(Component.translatable("screen.ottermap.map.t
         val y = 4
         var x = 6
         addRenderableWidget(
-            Button.builder(Component.translatable("screen.ottermap.map.dim.overworld")) {
+            Button.builder(Component.translatable("screen.stitchmap.map.dim.overworld")) {
                 presenter.activeDimension = DimensionId.OVERWORLD
             }.bounds(x, y, 62, 20).build()
         )
         x += 65
 
         addRenderableWidget(
-            Button.builder(Component.translatable("screen.ottermap.map.dim.nether")) {
+            Button.builder(Component.translatable("screen.stitchmap.map.dim.nether")) {
                 presenter.activeDimension = DimensionId.THE_NETHER
             }.bounds(x, y, 48, 20).build()
         )
         x += 51
 
         addRenderableWidget(
-            Button.builder(Component.translatable("screen.ottermap.map.dim.end")) {
+            Button.builder(Component.translatable("screen.stitchmap.map.dim.end")) {
                 presenter.activeDimension = DimensionId.THE_END
             }.bounds(x, y, 36, 20).build()
         )
@@ -68,7 +68,7 @@ class FullscreenMapScreen : Screen(Component.translatable("screen.ottermap.map.t
         x += 55
 
         addRenderableWidget(
-            Button.builder(Component.translatable("screen.ottermap.map.center")) {
+            Button.builder(Component.translatable("screen.stitchmap.map.center")) {
                 val p = minecraft.player ?: return@builder
                 val l = minecraft.level ?: return@builder
                 presenter.centerOn(p.x, p.z, DimensionId.normalize(l.dimension().identifier().toString()))
@@ -81,14 +81,14 @@ class FullscreenMapScreen : Screen(Component.translatable("screen.ottermap.map.t
         val leftEnd = x + 46 + 6
 
         addRenderableWidget(
-            Button.builder(Component.translatable("screen.ottermap.map.config")) {
+            Button.builder(Component.translatable("screen.stitchmap.map.config")) {
                 minecraft.gui.setScreen(ConfigScreen(this))
             }.bounds(rightEdge - configW, y, configW, 20).build()
         )
 
         val goX = rightEdge - configW - 4 - goW
         addRenderableWidget(
-            Button.builder(Component.translatable("screen.ottermap.map.go")) {
+            Button.builder(Component.translatable("screen.stitchmap.map.go")) {
                 searchField?.let { presenter.jumpToCoordinates(it.value) }
             }.bounds(goX, y, goW, 20).build()
         )
@@ -101,9 +101,9 @@ class FullscreenMapScreen : Screen(Component.translatable("screen.ottermap.map.t
             y + 1,
             maxSearchW,
             18,
-            Component.translatable("screen.ottermap.map.search_placeholder")
+            Component.translatable("screen.stitchmap.map.search_placeholder")
         ).apply {
-            setHint(Component.translatable("screen.ottermap.map.search_placeholder"))
+            setHint(Component.translatable("screen.stitchmap.map.search_placeholder"))
             setMaxLength(48)
         }.also { addRenderableWidget(it) }
     }
@@ -192,6 +192,6 @@ class FullscreenMapScreen : Screen(Component.translatable("screen.ottermap.map.t
     override fun isPauseScreen(): Boolean = false
 
     private fun modeLabel(): Component = Component.translatable(
-        if (backend.config.rendering.surfaceMode) "screen.ottermap.map.surface" else "screen.ottermap.map.cave"
+        if (backend.config.rendering.surfaceMode) "screen.stitchmap.map.surface" else "screen.stitchmap.map.cave"
     )
 }

@@ -32,7 +32,7 @@ object OtterMapCommands {
     fun register() {
         ClientCommandRegistrationCallback.EVENT.register { dispatcher, _ ->
             dispatcher.register(
-                ClientCommandManager.literal("ottermap")
+                ClientCommandManager.literal("stitchmap")
                     .executes { ctx ->
                         CommandModel.helpLines().forEach { ctx.source.sendFeedback(Component.literal(it)) }
                         1
@@ -256,7 +256,7 @@ object OtterMapCommands {
         return try {
             OtterMapClient.backend.storage.clearDimension(serverId, dim)
             OtterMapClient.backend.tileCache.clear(serverId, dim)
-            src.sendFeedback(Component.literal("§aCleared OtterMap data for dimension §f${dim.value}§a."))
+            src.sendFeedback(Component.literal("§aCleared Stitchmap data for dimension §f${dim.value}§a."))
             1
         } catch (ex: IOException) {
             src.sendError(Component.literal("Failed clearing dimension data: ${ex.message}"))

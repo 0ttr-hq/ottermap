@@ -24,7 +24,7 @@ data class MapPayload(val packet: WireSharePacket) : CustomPacketPayload {
 
     companion object {
         val TYPE: CustomPacketPayload.Type<MapPayload> =
-            CustomPacketPayload.Type(Identifier.fromNamespaceAndPath("ottermap", "map_sync"))
+            CustomPacketPayload.Type(Identifier.fromNamespaceAndPath("stitchmap", "map_sync"))
 
         val CODEC: StreamCodec<RegistryFriendlyByteBuf, MapPayload> =
             StreamCodec.ofMember({ payload, buf -> payload.write(buf) }, ::read)

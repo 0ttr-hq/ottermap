@@ -34,7 +34,7 @@ fun interface ChunkUpdateListener {
 }
 
 /**
- * Thread-safe manager for OtterMap OMAP v1 region files, JSON metadata, and OHST v1 history.
+ * Thread-safe manager for Stitchmap OMAP v1 region files, JSON metadata, and OHST v1 history.
  */
 class MapStorage(
     val rootDir: Path,
@@ -324,7 +324,7 @@ class MapStorage(
         }
 
         fun parseRegionFileName(name: String): RegionCoord? {
-            if (!name.startsWith("r.") || !name.endsWith(".ottermap")) return null
+            if (!name.startsWith("r.") || !name.endsWith(".stitchmap")) return null
             val parts = name.split('.')
             if (parts.size != 4) return null
             val rx = parts[1].toIntOrNull() ?: return null

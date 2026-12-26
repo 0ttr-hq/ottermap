@@ -24,7 +24,7 @@ class TextureStore : RenderBridge {
         val image = NativeImage(NativeImage.Format.RGBA, width, height, false)
         val sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST)
         writePixels(image, width, height, argbPixels)
-        val resources = TextureResources.from2dImage({ "ottermap_${handle.id}" }, image, sampler)
+        val resources = TextureResources.from2dImage({ "stitchmap_${handle.id}" }, image, sampler)
         image.writeToGpuTexture(RenderSystem.getDevice().createCommandEncoder(), resources.texture())
         textures[handle] = Entry(width, height, image, resources)
     }

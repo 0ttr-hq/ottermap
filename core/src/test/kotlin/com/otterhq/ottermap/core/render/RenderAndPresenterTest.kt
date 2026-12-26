@@ -131,4 +131,117 @@ class RenderAndPresenterTest {
             }
         }
     }
+
+    @Test
+    fun presentersRadarAndWaypointsUseStitchmapPalette() {
+        for (name in listOf("Home", "Base", "NetherHub", "Farm", "EndPortal")) {
+            assertTrue(Waypoint.defaultColorFor(name) in StitchmapPalette.WAYPOINTS)
+        }
+
+        assertEquals(Argb(StitchmapPalette.RADAR_PLAYER), ContactKind.PLAYER.color)
+        assertEquals(Argb(StitchmapPalette.RADAR_HOSTILE), ContactKind.HOSTILE.color)
+        assertEquals(Argb(StitchmapPalette.RADAR_PASSIVE), ContactKind.PASSIVE.color)
+        assertEquals(Argb(StitchmapPalette.RADAR_ITEM), ContactKind.ITEM.color)
+        assertEquals(Argb(StitchmapPalette.RADAR_MISC), ContactKind.MISC.color)
+
+        val history = HistoryManager(enabled = false, maxEntriesPerChunk = 10, maxAgeDays = 30)
+        MapStorage(tempDir.resolve("palette-test"), history).use { storage ->
+            val cache = TileCache(TileRenderer(storage)) { OtterMapConfig() }
+            try {
+                val minimap = MinimapPresenter()
+                val size = 64
+                val squarePixels = minimap.buildMinimapPixels(
+                    cache, "srv", DimensionId.OVERWORLD, 0.0, 0.0, 1.0, size, circular = false, surfaceMode = true
+                )
+                assertEquals(StitchmapPalette.FRAME, squarePixels[0])
+                assertEquals(StitchmapPalette.FRAME, squarePixels[2 * size + 2])
+                assertEquals(StitchmapPalette.THREAD, squarePixels[1 * size + 1])
+                assertEquals(StitchmapPalette.PANEL, squarePixels[1 * size + 4])
+                assertTrue(StitchmapPalette.UNEXPLORED in squarePixels)
+                assertTrue(StitchmapPalette.GRID in squarePixels)
+
+                val roundPixels = minimap.buildMinimapPixels(
+                    cache, "srv", DimensionId.OVERWORLD, 0.0, 0.0, 1.0, size, circular = true, surfaceMode = true
+                )
+                assertTrue(StitchmapPalette.FRAME in roundPixels)
+                assertTrue(StitchmapPalette.PANEL in roundPixels)
+                assertTrue(StitchmapPalette.THREAD in roundPixels)
+
+                val wp = Waypoint.create("Home", 12, 64, -4, DimensionId.OVERWORLD)
+                val minimapCmds = minimap.buildDrawCommands(
+                    config = OtterMapConfig(),
+                    textureHandle = TextureHandle(1L),
+                    screenWidth = 854,
+                    screenHeight = 480,
+                    playerX = 10.0,
+                    playerY = 64,
+                    playerZ = -5.0,
+                    playerYaw = 90f,
+                    waypoints = listOf(wp),
+                    contacts = listOf(
+                        RadarContact(1, ContactKind.PLAYER, "Alex", 14.0, 64.0, -3.0, 20f, 20f, 10),
+                        RadarContact(2, ContactKind.HOSTILE, "", 16.0, 64.0, -2.0, 10f, 20f, 0)
+                    )
+                )
+                val minimapFills = minimapCmds.filterIsInstance<DrawCmd.FillRect>().map { it.color }.toSet()
+                assertTrue(Argb(StitchmapPalette.FRAME) in minimapFills)
+                assertTrue(Argb(StitchmapPalette.PANEL) in minimapFills)
+                assertTrue(Argb(StitchmapPalette.OUTLINE) in minimapFills)
+                assertTrue(Argb(StitchmapPalette.RADAR_ARMORED) in minimapFills)
+                assertTrue(Argb(StitchmapPalette.RADAR_PLAYER) in minimapFills)
+                assertTrue(Argb(StitchmapPalette.RADAR_HOSTILE) in minimapFills)
+                assertTrue(Argb(wp.color).opaque() in minimapFills)
+                assertTrue(
+                    minimapCmds.any {
+                        it is DrawCmd.DrawText && it.text == "N" && it.color == Argb(StitchmapPalette.THREAD)
+                    }
+                )
+                assertTrue(
+                    minimapCmds.any {
+                        it is DrawCmd.DrawText && it.text == "Alex" && it.color == Argb(StitchmapPalette.TEXT)
+                    }
+                )
+                assertTrue(minimapCmds.any { it is DrawCmd.DrawText && it.color == Argb(StitchmapPalette.TEXT_DIM) })
+
+                val fs = FullscreenMapPresenter()
+                fs.centerOn(10.0, -5.0, DimensionId.OVERWORLD)
+                val fsCmds = fs.buildDrawCommands(
+                    tileCache = cache,
+                    serverId = "srv",
+                    surfaceMode = true,
+                    width = 800,
+                    height = 480,
+                    mouseX = 400,
+                    mouseY = 240,
+                    waypoints = listOf(wp),
+                    playerX = 10.0,
+                    playerZ = -5.0,
+                    playerYaw = 0f,
+                    playerDimension = DimensionId.OVERWORLD,
+                    rightHintWidth = 180
+                )
+                val fsFills = fsCmds.filterIsInstance<DrawCmd.FillRect>().map { it.color }.toSet()
+                assertTrue(Argb(StitchmapPalette.UNEXPLORED).opaque() in fsFills)
+                assertTrue(Argb(StitchmapPalette.FRAME) in fsFills)
+                assertTrue(Argb(StitchmapPalette.PANEL) in fsFills)
+                assertTrue(Argb(StitchmapPalette.THREAD) in fsFills)
+                assertTrue(Argb(StitchmapPalette.OUTLINE) in fsFills)
+                assertTrue(Argb(wp.color).opaque() in fsFills)
+                assertTrue(
+                    fsCmds.any {
+                        it is DrawCmd.DrawText && it.text == "Home" && it.color == Argb(StitchmapPalette.TEXT)
+                    }
+                )
+                assertTrue(
+                    fsCmds.any {
+                        it is DrawCmd.DrawText &&
+                            it.text == FullscreenMapPresenter.RIGHT_HINT &&
+                            it.color == Argb(StitchmapPalette.TEXT_DIM)
+                    }
+                )
+            } finally {
+                cache.shutdown()
+            }
+        }
+    }
 }

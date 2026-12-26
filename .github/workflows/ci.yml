@@ -44,8 +44,8 @@ jobs:
       - name: Verify slim jars without native libraries
         run: |
           for jar in \
-            fabric-26/build/libs/ottermap-0.2.0+mc26.4.jar \
-            fabric-1.21/build/libs/ottermap-0.2.0+mc1.21.4.jar; do
+            fabric-26/build/libs/stitchmap-0.2.0+mc26.4.jar \
+            fabric-1.21/build/libs/stitchmap-0.2.0+mc1.21.4.jar; do
             test -f "$jar"
             size=$(stat -c%s "$jar")
             echo "$jar: $size bytes"
@@ -59,11 +59,11 @@ jobs:
       - name: Upload MC 26.4 jar
         uses: actions/upload-artifact@v4
         with:
-          name: ottermap-mc26.4
-          path: fabric-26/build/libs/ottermap-0.2.0+mc26.4.jar
+          name: stitchmap-mc26.4
+          path: fabric-26/build/libs/stitchmap-0.2.0+mc26.4.jar
 
       - name: Upload MC 1.21.4 jar
         uses: actions/upload-artifact@v4
         with:
-          name: ottermap-mc1.21.4
-          path: fabric-1.21/build/libs/ottermap-0.2.0+mc1.21.4.jar
+          name: stitchmap-mc1.21.4
+          path: fabric-1.21/build/libs/stitchmap-0.2.0+mc1.21.4.jar

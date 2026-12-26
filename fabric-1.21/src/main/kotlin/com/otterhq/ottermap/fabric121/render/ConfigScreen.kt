@@ -2,6 +2,7 @@ package com.otterhq.ottermap.fabric121.render
 
 import com.otterhq.ottermap.core.config.ConfigStore
 import com.otterhq.ottermap.core.config.OtterMapConfig
+import com.otterhq.ottermap.core.render.StitchmapPalette
 import com.otterhq.ottermap.fabric121.OtterMapClient
 import net.minecraft.client.gui.GuiGraphics
 import net.minecraft.client.gui.components.Button
@@ -11,7 +12,7 @@ import net.minecraft.network.chat.Component
 class ConfigScreen(
     private val parent: Screen?,
     private val configStore: ConfigStore = OtterMapClient.backend.configStore
-) : Screen(Component.translatable("screen.ottermap.config.title")) {
+) : Screen(Component.translatable("screen.stitchmap.config.title")) {
     private var draft: OtterMapConfig = configStore.current
 
     override fun init() {
@@ -82,9 +83,9 @@ class ConfigScreen(
 
     override fun render(graphics: GuiGraphics, mouseX: Int, mouseY: Int, partialTick: Float) {
         super.render(graphics, mouseX, mouseY, partialTick)
-        graphics.drawCenteredString(font, title, width / 2, 16, 0xFFFFFFFF.toInt())
-        graphics.drawCenteredString(font, "Minimap & Storage", width / 2 - 82, 32, 0xFFA0B4C8.toInt())
-        graphics.drawCenteredString(font, "Radar & Sharing", width / 2 + 82, 32, 0xFFA0B4C8.toInt())
+        graphics.drawCenteredString(font, title, width / 2, 16, StitchmapPalette.TEXT)
+        graphics.drawCenteredString(font, "Minimap & Storage", width / 2 - 82, 32, StitchmapPalette.TEXT_DIM)
+        graphics.drawCenteredString(font, "Radar & Sharing", width / 2 + 82, 32, StitchmapPalette.TEXT_DIM)
     }
 
     override fun onClose() {

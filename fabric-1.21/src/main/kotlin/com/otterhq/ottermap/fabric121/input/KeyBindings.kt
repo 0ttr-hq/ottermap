@@ -10,7 +10,7 @@ import net.minecraft.network.chat.Component
 import org.lwjgl.glfw.GLFW
 
 object KeyBindings {
-    private const val CATEGORY = "category.ottermap.general"
+    private const val CATEGORY = "category.stitchmap.general"
 
     lateinit var openMap: KeyMapping
         private set
@@ -25,19 +25,19 @@ object KeyBindings {
 
     fun register() {
         openMap = KeyBindingHelper.registerKeyBinding(
-            KeyMapping("key.ottermap.open_map", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_M, CATEGORY)
+            KeyMapping("key.stitchmap.open_map", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_M, CATEGORY)
         )
         toggleMinimap = KeyBindingHelper.registerKeyBinding(
-            KeyMapping("key.ottermap.toggle_minimap", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_N, CATEGORY)
+            KeyMapping("key.stitchmap.toggle_minimap", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_N, CATEGORY)
         )
         zoomIn = KeyBindingHelper.registerKeyBinding(
-            KeyMapping("key.ottermap.zoom_in", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Z, CATEGORY)
+            KeyMapping("key.stitchmap.zoom_in", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Z, CATEGORY)
         )
         zoomOut = KeyBindingHelper.registerKeyBinding(
-            KeyMapping("key.ottermap.zoom_out", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_X, CATEGORY)
+            KeyMapping("key.stitchmap.zoom_out", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_X, CATEGORY)
         )
         toggleRadar = KeyBindingHelper.registerKeyBinding(
-            KeyMapping("key.ottermap.toggle_radar", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R, CATEGORY)
+            KeyMapping("key.stitchmap.toggle_radar", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R, CATEGORY)
         )
 
         ClientTickEvents.END_CLIENT_TICK.register { client ->
@@ -54,21 +54,21 @@ object KeyBindings {
                     cfg.copy(minimap = cfg.minimap.copy(enabled = !cfg.minimap.enabled))
                 }
                 client.player?.displayClientMessage(
-                    Component.literal("§b[OtterMap] §7Minimap ${if (updated.minimap.enabled) "§aON" else "§cOFF"}"),
+                    Component.literal("§b[Stitchmap] §7Minimap ${if (updated.minimap.enabled) "§aON" else "§cOFF"}"),
                     true
                 )
             }
             while (zoomIn.consumeClick()) {
                 val updated = backend.configStore.updateAndSave { it.zoomIn() }
                 client.player?.displayClientMessage(
-                    Component.literal("§b[OtterMap] §7Zoom: §f${updated.minimap.zoom}x"),
+                    Component.literal("§b[Stitchmap] §7Zoom: §f${updated.minimap.zoom}x"),
                     true
                 )
             }
             while (zoomOut.consumeClick()) {
                 val updated = backend.configStore.updateAndSave { it.zoomOut() }
                 client.player?.displayClientMessage(
-                    Component.literal("§b[OtterMap] §7Zoom: §f${updated.minimap.zoom}x"),
+                    Component.literal("§b[Stitchmap] §7Zoom: §f${updated.minimap.zoom}x"),
                     true
                 )
             }
@@ -77,7 +77,7 @@ object KeyBindings {
                     cfg.copy(radar = cfg.radar.copy(enabled = !cfg.radar.enabled))
                 }
                 client.player?.displayClientMessage(
-                    Component.literal("§b[OtterMap] §7Radar ${if (updated.radar.enabled) "§aON" else "§cOFF"}"),
+                    Component.literal("§b[Stitchmap] §7Radar ${if (updated.radar.enabled) "§aON" else "§cOFF"}"),
                     true
                 )
             }

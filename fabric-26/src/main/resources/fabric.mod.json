@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "id": "ottermap",
+  "id": "stitchmap",
   "version": "${version}",
-  "name": "OtterMap",
-  "description": "Lightweight mergeable Minecraft map mod written in Kotlin with combat radar, history, importers, and P2P sharing.",
+  "name": "Stitchmap",
+  "description": "Minimap and world map that merges: share, import, and keep history for every chunk.",
   "authors": [
     "0ttr"
   ],
@@ -12,7 +12,7 @@
     "sources": "https://github.com/0ttr-hq/ottermap"
   },
   "license": "MIT",
-  "icon": "assets/ottermap/icon.png",
+  "icon": "assets/stitchmap/icon.png",
   "environment": "*",
   "entrypoints": {
     "main": [

@@ -30,7 +30,7 @@ class ShareSessionController(
     private val onWarn: (String) -> Unit = {}
 ) {
     private val executor: ExecutorService = Executors.newSingleThreadExecutor { runnable ->
-        Thread(runnable, "ottermap-share").apply { isDaemon = true }
+        Thread(runnable, "stitchmap-share").apply { isDaemon = true }
     }
 
     private val incomingRequests = ConcurrentHashMap<String, DimensionId>()
@@ -40,7 +40,7 @@ class ShareSessionController(
 
     fun initiateShare(targetPlayer: String): Boolean {
         if (!transport.canSend()) {
-            transport.notifyUser("§cServer does not support OtterMap direct sharing. Use /ottermap export instead.")
+            transport.notifyUser("§cServer does not support Stitchmap direct sharing. Use /stitchmap export instead.")
             return false
         }
         val normPeer = normalizePeer(targetPlayer)
@@ -59,7 +59,7 @@ class ShareSessionController(
             return false
         }
         if (!transport.canSend()) {
-            transport.notifyUser("§cServer does not support OtterMap direct sharing.")
+            transport.notifyUser("§cServer does not support Stitchmap direct sharing.")
             return false
         }
         acceptedPeers.add(normPeer)
@@ -101,7 +101,7 @@ class ShareSessionController(
                     incomingRequests[normPeer] = dim
                     transport.notifyUser(
                         "§e$peer wants to share map data (${dim.value}). " +
-                            "Run §f/ottermap accept $peer§e or §f/ottermap deny $peer§e."
+                            "Run §f/stitchmap accept $peer§e or §f/stitchmap deny $peer§e."
                     )
                 }
             }

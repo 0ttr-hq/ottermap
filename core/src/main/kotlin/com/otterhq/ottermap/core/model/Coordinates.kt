@@ -22,8 +22,8 @@ value class RegionCoord(val packed: Long) {
     val x: Int get() = (packed ushr 32).toInt()
     val z: Int get() = packed.toInt()
 
-    val regionFileName: String get() = "r.$x.$z.ottermap"
-    val historyFileName: String get() = "h.$x.$z.ottermap-hist"
+    val regionFileName: String get() = "r.$x.$z.stitchmap"
+    val historyFileName: String get() = "h.$x.$z.stitchmap-hist"
 
     fun chunkAt(localX: Int, localZ: Int): ChunkCoord {
         require(localX in 0..31 && localZ in 0..31) {

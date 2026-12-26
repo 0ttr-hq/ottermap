@@ -69,8 +69,8 @@ object OtterMapClient : ClientModInitializer {
             activeServerId = "default"
         }
 
-        Runtime.getRuntime().addShutdownHook(Thread(::shutdownAll, "ottermap-shutdown"))
-        OtterMapMod.LOGGER.info("OtterMap client initialized (MC 1.21.4).")
+        Runtime.getRuntime().addShutdownHook(Thread(::shutdownAll, "stitchmap-shutdown"))
+        OtterMapMod.LOGGER.info("Stitchmap client initialized (MC 1.21.4).")
     }
 
     private fun resolveServerId(client: Minecraft): String {

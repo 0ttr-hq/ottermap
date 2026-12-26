@@ -19,7 +19,7 @@ class TextureStore : RenderBridge {
             existing?.let { textureManager.release(it.id) }
             val image = NativeImage(NativeImage.Format.RGBA, width, height, false)
             val texture = DynamicTexture(image)
-            val id = ResourceLocation.fromNamespaceAndPath("ottermap", "dynamic/tex_${handle.id}")
+            val id = ResourceLocation.fromNamespaceAndPath("stitchmap", "dynamic/tex_${handle.id}")
             textureManager.register(id, texture)
             Entry(id, width, height, image, texture).also { textures[handle] = it }
         }
