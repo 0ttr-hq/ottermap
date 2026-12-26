@@ -155,6 +155,10 @@ class StorageTest {
         assertEquals(15, c.localX)
         assertEquals(31, c.localZ)
         assertEquals(c, c.region.chunkAt(15, 31))
+        assertEquals("r.-1.-2.stitchmap", c.region.regionFileName)
+        assertEquals("h.-1.-2.stitchmap-hist", c.region.historyFileName)
+        assertEquals(RegionCoord(-1, -2), MapStorage.parseRegionFileName("r.-1.-2.stitchmap"))
+        assertNull(MapStorage.parseRegionFileName("r.-1.-2.ottermap"))
     }
 
     companion object {

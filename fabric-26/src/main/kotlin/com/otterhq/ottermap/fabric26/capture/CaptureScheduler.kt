@@ -26,7 +26,7 @@ class CaptureScheduler(
         0L,
         TimeUnit.MILLISECONDS,
         ArrayBlockingQueue(QUEUE_CAPACITY),
-        { runnable -> Thread(runnable, "ottermap-capture").apply { isDaemon = true } },
+        { runnable -> Thread(runnable, "stitchmap-capture").apply { isDaemon = true } },
         ThreadPoolExecutor.DiscardOldestPolicy()
     )
 

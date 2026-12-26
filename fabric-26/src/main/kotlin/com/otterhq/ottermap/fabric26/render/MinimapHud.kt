@@ -11,7 +11,7 @@ import net.minecraft.resources.Identifier
 import net.minecraft.util.Mth
 
 object MinimapHud : HudElement {
-    private val HUD_ID = Identifier.fromNamespaceAndPath("ottermap", "minimap")
+    private val HUD_ID = Identifier.fromNamespaceAndPath("stitchmap", "minimap")
 
     fun register() {
         HudElementRegistry.addLast(HUD_ID, this)

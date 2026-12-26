@@ -29,7 +29,7 @@ class SharingTransport : ShareTransport {
 
     override fun notifyUser(message: String) {
         val player = Minecraft.getInstance().player ?: return
-        player.sendSystemMessage(Component.literal("§b[OtterMap] §r$message"))
+        player.sendSystemMessage(Component.literal("§b[Stitchmap] §r$message"))
     }
 
     override fun runOnMainThread(action: () -> Unit) {

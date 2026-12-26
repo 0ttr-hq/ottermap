@@ -10,7 +10,7 @@ import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 
 object OtterMapMod : ModInitializer {
-    const val MOD_ID = "ottermap"
+    const val MOD_ID = "stitchmap"
     val LOGGER: Logger = LoggerFactory.getLogger(MOD_ID)
 
     override fun onInitialize() {
@@ -37,7 +37,7 @@ object OtterMapMod : ModInitializer {
                 if (ServerPlayNetworking.canSend(target, MapPayload.TYPE)) {
                     ServerPlayNetworking.send(target, relayed)
                 } else {
-                    val msg = "Peer does not have OtterMap installed.".encodeToByteArray()
+                    val msg = "Peer does not have Stitchmap installed.".encodeToByteArray()
                     ServerPlayNetworking.send(
                         sender,
                         MapPayload(WireSharePacket(ShareMessageKind.ERROR, targetName, pkt.dimension, 0, 0, msg))
@@ -46,6 +46,6 @@ object OtterMapMod : ModInitializer {
             }
         }
 
-        LOGGER.info("OtterMap initialized (MC 26.4).")
+        LOGGER.info("Stitchmap initialized (MC 26.4).")
     }
 }

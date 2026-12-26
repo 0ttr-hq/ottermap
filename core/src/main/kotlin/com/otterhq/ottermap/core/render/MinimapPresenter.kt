@@ -7,7 +7,9 @@ import com.otterhq.ottermap.core.model.Waypoint
 import com.otterhq.ottermap.core.radar.ContactKind
 import com.otterhq.ottermap.core.radar.RadarContact
 import java.util.Locale
+import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.atan2
 import kotlin.math.floor
 import kotlin.math.hypot
 import kotlin.math.roundToInt
@@ -90,20 +92,36 @@ class MinimapPresenter {
                         continue
                     }
                     if (dist >= radius - 1.0) {
-                        pixels[outIdx] = BEZEL_OUTER.value
+                        pixels[outIdx] = FRAME_COLOR.value
                         continue
                     }
-                    if (dist >= radius - 2.6) {
-                        pixels[outIdx] = BEZEL_INNER.value
+                    if (dist >= radius - 2.0) {
+                        val arcPx = floor((atan2(dy, dx) + PI) * (radius - 1.5)).toInt()
+                        pixels[outIdx] = if (Math.floorMod(arcPx, 5) < 3) THREAD_COLOR.value else PANEL_COLOR.value
+                        continue
+                    }
+                    if (dist >= radius - 3.0) {
+                        pixels[outIdx] = FRAME_COLOR.value
                         continue
                     }
                 } else {
                     if (px == 0 || py == 0 || px == size - 1 || py == size - 1) {
-                        pixels[outIdx] = BEZEL_OUTER.value
+                        pixels[outIdx] = FRAME_COLOR.value
                         continue
                     }
                     if (px == 1 || py == 1 || px == size - 2 || py == size - 2) {
-                        pixels[outIdx] = BEZEL_INNER.value
+                        val span = (size - 3).coerceAtLeast(1)
+                        val perimeterPos = when {
+                            py == 1 -> px - 1
+                            px == size - 2 -> span + (py - 1)
+                            py == size - 2 -> 2 * span + ((size - 2) - px)
+                            else -> 3 * span + ((size - 2) - py)
+                        }
+                        pixels[outIdx] = if (perimeterPos % 5 < 3) THREAD_COLOR.value else PANEL_COLOR.value
+                        continue
+                    }
+                    if (px == 2 || py == 2 || px == size - 3 || py == size - 3) {
+                        pixels[outIdx] = FRAME_COLOR.value
                         continue
                     }
                 }
@@ -177,8 +195,7 @@ class MinimapPresenter {
             }
             val sx = (centerXd + dx).roundToInt()
             val sy = (centerYd + dy).roundToInt()
-            add(DrawCmd.FillRect(sx - 2, sy - 2, sx + 2, sy + 2, Argb.BLACK))
-            add(DrawCmd.FillRect(sx - 1, sy - 1, sx + 1, sy + 1, Argb(wp.color).opaque()))
+            addDiamond(this, sx, sy, Argb(wp.color).opaque(), OUTLINE_COLOR)
         }
 
         if (config.radar.enabled && contacts.isNotEmpty()) {
@@ -187,8 +204,9 @@ class MinimapPresenter {
 
         add(DrawCmd.DrawPlayerArrow(centerX, centerY, playerYaw, large = false))
 
-        add(DrawCmd.FillRect(centerX - 5, mapY - 4, centerX + 5, mapY + 6, NORTH_BG))
-        add(DrawCmd.DrawText("N", centerX, mapY - 3, NORTH_COLOR, centered = true))
+        add(DrawCmd.FillRect(centerX - 4, mapY - 4, centerX + 5, mapY + 5, FRAME_COLOR))
+        add(DrawCmd.FillRect(centerX - 3, mapY - 3, centerX + 4, mapY + 4, PANEL_COLOR))
+        add(DrawCmd.DrawText("N", centerX, mapY - 3, THREAD_COLOR, centered = true))
 
         val playerBlockX = floor(playerX).toInt()
         val playerBlockZ = floor(playerZ).toInt()
@@ -246,37 +264,33 @@ class MinimapPresenter {
             val color = contact.kind.color
 
             if (outside) {
-                val ring = if (contact.isArmoredPlayer && radarConfig.highlightArmoredPlayers) ARMOR_RING else EDGE_OUTLINE
-                val pad = if (contact.isArmoredPlayer && radarConfig.highlightArmoredPlayers) 3 else 2
-                out.add(DrawCmd.FillRect(sx - pad, sy - pad, sx + pad, sy + pad, ring))
+                val ring = if (contact.isArmoredPlayer && radarConfig.highlightArmoredPlayers) ARMOR_RING else OUTLINE_COLOR
+                out.add(DrawCmd.FillRect(sx - 2, sy - 2, sx + 2, sy + 2, ring))
                 out.add(DrawCmd.FillRect(sx - 1, sy - 1, sx + 1, sy + 1, color))
                 continue
             }
 
             when (contact.kind) {
                 ContactKind.PLAYER -> {
-                    val ring = if (contact.isArmoredPlayer && radarConfig.highlightArmoredPlayers) ARMOR_RING else Argb.BLACK
-                    out.add(DrawCmd.FillRect(sx - 3, sy - 3, sx + 3, sy + 3, ring))
-                    out.add(DrawCmd.FillRect(sx - 2, sy - 2, sx + 2, sy + 2, color))
+                    val ring = if (contact.isArmoredPlayer && radarConfig.highlightArmoredPlayers) ARMOR_RING else OUTLINE_COLOR
+                    out.add(DrawCmd.FillRect(sx - 2, sy - 2, sx + 2, sy + 2, ring))
+                    out.add(DrawCmd.FillRect(sx - 1, sy - 1, sx + 1, sy + 1, color))
                     if (radarConfig.showHealthBars && contact.maxHealth > 0.0f) {
-                        addHealthBar(out, sx, sy + 4, contact.health, contact.maxHealth)
+                        addHealthBar(out, sx, sy + 3, contact.health, contact.maxHealth)
                     }
                     if (contact.label.isNotEmpty()) {
-                        out.add(DrawCmd.DrawText(contact.label, sx + 4, sy - 3, Argb.WHITE, scale = 0.7f))
+                        out.add(DrawCmd.DrawText(contact.label, sx + 4, sy - 3, COORDS_COLOR, scale = 0.7f))
                     }
                 }
                 ContactKind.HOSTILE -> {
-                    out.add(DrawCmd.FillRect(sx - 2, sy - 2, sx + 2, sy + 2, Argb.BLACK))
+                    out.add(DrawCmd.FillRect(sx - 2, sy - 2, sx + 2, sy + 2, OUTLINE_COLOR))
                     out.add(DrawCmd.FillRect(sx - 1, sy - 1, sx + 1, sy + 1, color))
                     if (radarConfig.showHealthBars && contact.maxHealth > 0.0f && contact.health < contact.maxHealth) {
                         addHealthBar(out, sx, sy + 3, contact.health, contact.maxHealth)
                     }
                 }
-                ContactKind.ITEM -> {
-                    out.add(DrawCmd.FillRect(sx - 1, sy - 1, sx + 1, sy + 1, color))
-                }
-                ContactKind.PASSIVE, ContactKind.MISC -> {
-                    out.add(DrawCmd.FillRect(sx - 2, sy - 2, sx + 2, sy + 2, Argb.BLACK))
+                ContactKind.ITEM, ContactKind.PASSIVE, ContactKind.MISC -> {
+                    out.add(DrawCmd.FillRect(sx - 2, sy - 2, sx + 2, sy + 2, OUTLINE_COLOR))
                     out.add(DrawCmd.FillRect(sx - 1, sy - 1, sx + 1, sy + 1, color))
                 }
             }
@@ -302,20 +316,36 @@ class MinimapPresenter {
     companion object {
         private const val MARGIN = 8
         private const val MAX_REBUILD_INTERVAL_MS = 50L
-        private val UNEXPLORED_COLOR = Argb(0xD0111827.toInt())
-        private val GRID_COLOR = Argb(0xD01B2638.toInt())
-        private val BEZEL_OUTER = Argb(0xFF334155.toInt())
-        private val BEZEL_INNER = Argb(0xFF1E293B.toInt())
-        private val NORTH_BG = Argb(0xCC0F172A.toInt())
-        private val NORTH_COLOR = Argb(0xFFFF5555.toInt())
-        private val COORDS_COLOR = Argb(0xFFE2E8F0.toInt())
-        private val INFO_COLOR = Argb(0xFF94A3B8.toInt())
-        private val ARMOR_RING = Argb(0xFFFFD60A.toInt())
-        private val EDGE_OUTLINE = Argb(0xCC000000.toInt())
-        private val HEALTH_BG = Argb(0xCC000000.toInt())
-        private val HEALTH_HIGH = Argb(0xFF22C55E.toInt())
-        private val HEALTH_MID = Argb(0xFFFACC15.toInt())
-        private val HEALTH_LOW = Argb(0xFFEF4444.toInt())
+        private val UNEXPLORED_COLOR = Argb(StitchmapPalette.UNEXPLORED)
+        private val GRID_COLOR = Argb(StitchmapPalette.GRID)
+        private val FRAME_COLOR = Argb(StitchmapPalette.FRAME)
+        private val PANEL_COLOR = Argb(StitchmapPalette.PANEL)
+        private val THREAD_COLOR = Argb(StitchmapPalette.THREAD)
+        private val OUTLINE_COLOR = Argb(StitchmapPalette.OUTLINE)
+        private val COORDS_COLOR = Argb(StitchmapPalette.TEXT)
+        private val INFO_COLOR = Argb(StitchmapPalette.TEXT_DIM)
+        private val ARMOR_RING = Argb(StitchmapPalette.RADAR_ARMORED)
+        private val HEALTH_BG = Argb(StitchmapPalette.OUTLINE)
+        private val HEALTH_HIGH = Argb(StitchmapPalette.RADAR_PASSIVE)
+        private val HEALTH_MID = Argb(StitchmapPalette.RADAR_ITEM)
+        private val HEALTH_LOW = Argb(StitchmapPalette.RADAR_HOSTILE)
+
+        internal fun addDiamond(
+            out: MutableList<DrawCmd>,
+            cx: Int,
+            cy: Int,
+            fillColor: Argb,
+            outlineColor: Argb
+        ) {
+            for (dy in -3..3) {
+                val half = 3 - abs(dy)
+                out.add(DrawCmd.FillRect(cx - half, cy + dy, cx + half + 1, cy + dy + 1, outlineColor))
+            }
+            for (dy in -2..2) {
+                val half = 2 - abs(dy)
+                out.add(DrawCmd.FillRect(cx - half, cy + dy, cx + half + 1, cy + dy + 1, fillColor))
+            }
+        }
 
         fun computeOrigin(screenWidth: Int, screenHeight: Int, size: Int, position: String): Pair<Int, Int> =
             when (position) {

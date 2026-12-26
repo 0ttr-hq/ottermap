@@ -23,7 +23,7 @@ import kotlin.io.path.name
 /**
  * Slim importer for CivModern SQLite databases.
  *
- * Intentionally avoids bundling `sqlite-jdbc` or `zstd-jni` native libraries in OtterMap jars.
+ * Intentionally avoids bundling `sqlite-jdbc` or `zstd-jni` native libraries in Stitchmap jars.
  * When optional SQLite JDBC and Zstd-JNI classes are present on the runtime classpath, imports
  * regions directly; otherwise returns [ImportResult.Unsupported] with a clear explanation.
  */
@@ -69,7 +69,7 @@ object CivModernImporter : MapImporter {
             return@supplyAsync ImportResult.Unsupported(
                 id,
                 "CivModern import requires optional runtime libraries ($missing), " +
-                    "which are not bundled in slim OtterMap jars. Found ${databases.size} database(s)."
+                    "which are not bundled in slim Stitchmap jars. Found ${databases.size} database(s)."
             )
         }
 

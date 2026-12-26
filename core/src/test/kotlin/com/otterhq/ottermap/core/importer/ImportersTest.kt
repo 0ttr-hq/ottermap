@@ -30,7 +30,7 @@ class ImportersTest {
     fun parsesCommonRegionFileNames() {
         assertEquals(RegionCoord(1, -2), MapImporter.parseRegionCoords("1_-2.zip"))
         assertEquals(RegionCoord(-3, 4), MapImporter.parseRegionCoords("-3,4.png"))
-        assertEquals(RegionCoord(0, 5), MapImporter.parseRegionCoords("r.0.5.ottermap"))
+        assertEquals(RegionCoord(0, 5), MapImporter.parseRegionCoords("r.0.5.stitchmap"))
     }
 
     @Test
@@ -114,7 +114,7 @@ class ImportersTest {
                 DimensionId.OVERWORLD
             ).get()
             assertTrue(result is ImportResult.Unsupported)
-            assertTrue(result.summary.contains("not bundled"))
+            assertTrue(result.summary.contains("slim Stitchmap jars"))
         }
     }
 

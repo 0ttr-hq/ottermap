@@ -28,7 +28,7 @@ import kotlin.io.path.readBytes
 
 /**
  * Stores chained LZ4-compressed backward binary deltas in
- * `<dimensionDir>/history/h.<rx>.<rz>.ottermap-hist` (OHST v1).
+ * `<dimensionDir>/history/h.<rx>.<rz>.stitchmap-hist` (OHST v1).
  */
 class HistoryManager(
     enabled: Boolean,
@@ -127,7 +127,7 @@ class HistoryManager(
         if (!histDir.isDirectory()) return 0
 
         var totalRemoved = 0
-        for (histFile in histDir.listDirectoryEntries("*.ottermap-hist")) {
+        for (histFile in histDir.listDirectoryEntries("*.stitchmap-hist")) {
             val parts = histFile.name.split('.')
             if (parts.size == 4 && parts[0] == "h") {
                 val rx = parts[1].toIntOrNull()

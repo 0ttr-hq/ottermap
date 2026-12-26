@@ -14,7 +14,7 @@ import net.fabricmc.loader.api.FabricLoader
 class OtterMapGameTest : FabricClientGameTest {
     override fun runTest(context: ClientGameTestContext) {
         val loader = FabricLoader.getInstance()
-        check(loader.isModLoaded("ottermap")) { "ottermap mod must be loaded" }
+        check(loader.isModLoaded("stitchmap")) { "stitchmap mod must be loaded" }
         check(loader.isModLoaded("fabric-language-kotlin")) { "fabric-language-kotlin must be loaded" }
 
         context.runOnClient<RuntimeException> { mc ->
@@ -25,7 +25,7 @@ class OtterMapGameTest : FabricClientGameTest {
                     .map { it.saveString() }
                     .toSet()
                 val overlap = otterKeys.intersect(keylookKeys)
-                check(overlap.isEmpty()) { "Keybinding conflict between ottermap and keylook: $overlap" }
+                check(overlap.isEmpty()) { "Keybinding conflict between stitchmap and keylook: $overlap" }
             }
         }
 
@@ -66,11 +66,11 @@ class OtterMapGameTest : FabricClientGameTest {
             val distinctColors = pixels.asSequence().filter { (it ushr 24) > 0 }.toSet()
             check(distinctColors.size > 1) { "Rendered tile must contain non-zero color variance (got ${distinctColors.size})" }
 
-            context.takeScreenshot(TestScreenshotOptions.of("ottermap-minimap").disableCounterPrefix())
+            context.takeScreenshot(TestScreenshotOptions.of("stitchmap-minimap").disableCounterPrefix())
 
             context.runOnClient<RuntimeException> { mc -> mc.gui.setScreen(FullscreenMapScreen()) }
             context.waitTicks(10)
-            context.takeScreenshot(TestScreenshotOptions.of("ottermap-fullscreen").disableCounterPrefix())
+            context.takeScreenshot(TestScreenshotOptions.of("stitchmap-fullscreen").disableCounterPrefix())
             context.runOnClient<RuntimeException> { mc -> mc.gui.setScreen(null) }
 
             val serverId = OtterMapClient.activeServerId

@@ -18,7 +18,7 @@ class TileRenderer(
 ) {
     private val threadCounter = AtomicInteger(1)
     private val executor: ExecutorService = Executors.newFixedThreadPool(WORKER_THREADS) { runnable ->
-        Thread(runnable, "ottermap-tile-${threadCounter.getAndIncrement()}").apply { isDaemon = true }
+        Thread(runnable, "stitchmap-tile-${threadCounter.getAndIncrement()}").apply { isDaemon = true }
     }
 
     fun submitRender(key: TileKey, onComplete: (TileKey, IntArray) -> Unit) {

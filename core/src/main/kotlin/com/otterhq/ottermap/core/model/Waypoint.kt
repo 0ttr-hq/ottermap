@@ -1,5 +1,6 @@
 package com.otterhq.ottermap.core.model
 
+import com.otterhq.ottermap.core.render.StitchmapPalette
 import kotlinx.serialization.Serializable
 import kotlin.math.abs
 
@@ -24,17 +25,6 @@ data class Waypoint(
     )
 
     companion object {
-        private val PALETTE = intArrayOf(
-            0xFF38BDF8.toInt(),
-            0xFF4ADE80.toInt(),
-            0xFFFACC15.toInt(),
-            0xFFFB7185.toInt(),
-            0xFFA78BFA.toInt(),
-            0xFFFB923C.toInt(),
-            0xFF2DD4BF.toInt(),
-            0xFFE879F9.toInt()
-        )
-
         fun create(name: String, x: Int, y: Int, z: Int, dimension: DimensionId): Waypoint =
             Waypoint(
                 name = name.trim(),
@@ -50,7 +40,7 @@ data class Waypoint(
         fun defaultColorFor(name: String): Int {
             val hash = name.hashCode()
             val nonNeg = if (hash == Int.MIN_VALUE) 0 else abs(hash)
-            return PALETTE[nonNeg % PALETTE.size]
+            return StitchmapPalette.WAYPOINTS[nonNeg % StitchmapPalette.WAYPOINTS.size]
         }
     }
 }

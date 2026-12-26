@@ -2,14 +2,15 @@ package com.otterhq.ottermap.core.radar
 
 import com.otterhq.ottermap.core.config.OtterMapConfig
 import com.otterhq.ottermap.core.model.Argb
+import com.otterhq.ottermap.core.render.StitchmapPalette
 import kotlin.math.abs
 
 enum class ContactKind(val color: Argb) {
-    PLAYER(Argb(0xFF00D8FF.toInt())),
-    HOSTILE(Argb(0xFFFF3B30.toInt())),
-    PASSIVE(Argb(0xFF34C759.toInt())),
-    ITEM(Argb(0xFFFFCC00.toInt())),
-    MISC(Argb(0xFFFFFFFF.toInt()))
+    PLAYER(Argb(StitchmapPalette.RADAR_PLAYER)),
+    HOSTILE(Argb(StitchmapPalette.RADAR_HOSTILE)),
+    PASSIVE(Argb(StitchmapPalette.RADAR_PASSIVE)),
+    ITEM(Argb(StitchmapPalette.RADAR_ITEM)),
+    MISC(Argb(StitchmapPalette.RADAR_MISC))
 }
 
 data class RawEntitySample(
@@ -39,7 +40,7 @@ data class RadarContact(
 }
 
 /**
- * Pure Kotlin combat radar filtering and frame-to-frame smoothing model.
+ * Pure Kotlin entity radar filtering and frame-to-frame smoothing model.
  */
 class RadarModel {
     private val smoothed = HashMap<Int, DoubleArray>()

@@ -26,11 +26,11 @@ kotlin {
 fabricApi {
     configureTests {
         createSourceSet = true
-        modId = "ottermap-gametest"
+        modId = "stitchmap-gametest"
         enableGameTests = false
         enableClientGameTests = true
         eula = true
-        username = "OtterMap"
+        username = "Stitchmap"
     }
 }
 

@@ -127,9 +127,8 @@ class FullscreenMapPresenter(
             val sx = (screenCenterX + (wp.x + 0.5 - centerX) * zoom).roundToInt()
             val sy = (screenCenterY + (wp.z + 0.5 - centerZ) * zoom).roundToInt()
             if (sx < -32 || sx > width + 32 || sy < viewTop - 16 || sy > viewBottom + 16) continue
-            add(DrawCmd.FillRect(sx - 3, sy - 3, sx + 3, sy + 3, Argb.BLACK))
-            add(DrawCmd.FillRect(sx - 2, sy - 2, sx + 2, sy + 2, Argb(wp.color).opaque()))
-            add(DrawCmd.DrawText(wp.name, sx + 5, sy - 4, Argb.WHITE))
+            MinimapPresenter.addDiamond(this, sx, sy, Argb(wp.color).opaque(), OUTLINE_COLOR)
+            add(DrawCmd.DrawText(wp.name, sx + 5, sy - 4, STATUS_COLOR))
         }
 
         if (playerX != null && playerZ != null && playerDimension == activeDimension) {
@@ -142,8 +141,10 @@ class FullscreenMapPresenter(
 
         add(DrawCmd.FillRect(0, 0, width, TOP_BAR_HEIGHT, BAR_BG))
         add(DrawCmd.FillRect(0, TOP_BAR_HEIGHT - 1, width, TOP_BAR_HEIGHT, BAR_BORDER))
+        addRunningStitch(this, 0, width, TOP_BAR_HEIGHT - 1)
         add(DrawCmd.FillRect(0, viewBottom, width, height, BAR_BG))
         add(DrawCmd.FillRect(0, viewBottom, width, viewBottom + 1, BAR_BORDER))
+        addRunningStitch(this, 0, width, viewBottom)
 
         val cursorWorldX = floor(centerX + (mouseX - screenCenterX) / zoom).toInt()
         val cursorWorldZ = floor(centerZ + (mouseY - screenCenterY) / zoom).toInt()
@@ -155,6 +156,15 @@ class FullscreenMapPresenter(
         add(DrawCmd.DrawText(leftInfo, 8, viewBottom + 6, STATUS_COLOR))
         if (width >= rightHintWidth + 280) {
             add(DrawCmd.DrawText(RIGHT_HINT, width - rightHintWidth - 8, viewBottom + 6, HINT_COLOR))
+        }
+    }
+
+    private fun addRunningStitch(out: MutableList<DrawCmd>, startX: Int, endX: Int, y: Int) {
+        var x = startX
+        while (x < endX) {
+            val dashEnd = minOf(x + 3, endX)
+            out.add(DrawCmd.FillRect(x, y, dashEnd, y + 1, THREAD_COLOR))
+            x += 5
         }
     }
 
@@ -170,11 +180,13 @@ class FullscreenMapPresenter(
         const val MAX_ZOOM = 8.0
         const val RIGHT_HINT = "Drag to pan • Scroll to zoom • M/ESC close"
         private val WHITESPACE = Regex("\\s+")
-        private val MAP_BG = Argb(0xFF0B1120.toInt())
-        private val TILE_PLACEHOLDER = Argb(0x22334155)
-        private val BAR_BG = Argb(0xEE0F172A.toInt())
-        private val BAR_BORDER = Argb(0xFF334155.toInt())
-        private val STATUS_COLOR = Argb(0xFFE2E8F0.toInt())
-        private val HINT_COLOR = Argb(0xFF94A3B8.toInt())
+        private val MAP_BG = Argb(StitchmapPalette.UNEXPLORED).opaque()
+        private val TILE_PLACEHOLDER = Argb(StitchmapPalette.GRID)
+        private val BAR_BG = Argb(StitchmapPalette.FRAME)
+        private val BAR_BORDER = Argb(StitchmapPalette.PANEL)
+        private val THREAD_COLOR = Argb(StitchmapPalette.THREAD)
+        private val OUTLINE_COLOR = Argb(StitchmapPalette.OUTLINE)
+        private val STATUS_COLOR = Argb(StitchmapPalette.TEXT)
+        private val HINT_COLOR = Argb(StitchmapPalette.TEXT_DIM)
     }
 }

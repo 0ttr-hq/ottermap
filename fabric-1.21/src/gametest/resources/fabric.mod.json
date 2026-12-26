@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "id": "ottermap-gametest",
+  "id": "stitchmap-gametest",
   "version": "1.0.0",
-  "name": "OtterMap 1.21.4 Client GameTest",
+  "name": "Stitchmap 1.21.4 Client GameTest",
   "environment": "client",
   "entrypoints": {
     "fabric-client-gametest": [
@@ -10,7 +10,7 @@
     ]
   },
   "depends": {
-    "ottermap": "*",
+    "stitchmap": "*",
     "fabric-client-gametest-api-v1": "*"
   }
 }

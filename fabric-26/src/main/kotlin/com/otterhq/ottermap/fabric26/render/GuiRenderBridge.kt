@@ -1,6 +1,7 @@
 package com.otterhq.ottermap.fabric26.render
 
 import com.otterhq.ottermap.core.render.DrawCmd
+import com.otterhq.ottermap.core.render.StitchmapPalette
 import net.minecraft.client.gui.Font
 import net.minecraft.client.gui.GuiGraphicsExtractor
 
@@ -55,17 +56,17 @@ object GuiRenderBridge {
                     pose.translate(cmd.centerX.toFloat(), cmd.centerY.toFloat())
                     pose.rotate((cmd.yawDegrees - 180.0f) * DEG_TO_RAD)
                     if (cmd.large) {
-                        graphics.fill(-1, -5, 1, -2, 0xFF000000.toInt())
-                        graphics.fill(-3, -2, 3, 3, 0xFF000000.toInt())
-                        graphics.fill(0, -4, 1, -2, 0xFFFFFFFF.toInt())
-                        graphics.fill(-2, -1, 2, 2, 0xFF38BDF8.toInt())
+                        graphics.fill(-1, -5, 1, -2, StitchmapPalette.OUTLINE)
+                        graphics.fill(-3, -2, 3, 3, StitchmapPalette.OUTLINE)
+                        graphics.fill(0, -4, 1, -2, StitchmapPalette.TEXT)
+                        graphics.fill(-2, -1, 2, 2, StitchmapPalette.THREAD)
                     } else {
-                        graphics.fill(-1, -4, 1, -2, 0xFF000000.toInt())
-                        graphics.fill(-2, -2, 2, 1, 0xFF000000.toInt())
-                        graphics.fill(-3, 1, 3, 3, 0xFF000000.toInt())
-                        graphics.fill(0, -3, 1, -2, 0xFFFFFFFF.toInt())
-                        graphics.fill(-1, -2, 1, 0, 0xFFFFFFFF.toInt())
-                        graphics.fill(-2, 0, 2, 2, 0xFF38BDF8.toInt())
+                        graphics.fill(-1, -4, 1, -2, StitchmapPalette.OUTLINE)
+                        graphics.fill(-2, -2, 2, 1, StitchmapPalette.OUTLINE)
+                        graphics.fill(-3, 1, 3, 3, StitchmapPalette.OUTLINE)
+                        graphics.fill(0, -3, 1, -2, StitchmapPalette.TEXT)
+                        graphics.fill(-1, -2, 1, 0, StitchmapPalette.TEXT)
+                        graphics.fill(-2, 0, 2, 2, StitchmapPalette.THREAD)
                     }
                     pose.popMatrix()
                 }

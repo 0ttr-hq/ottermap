@@ -8,6 +8,6 @@ pluginManagement {
     }
 }
 
-rootProject.name = "ottermap"
+rootProject.name = "stitchmap"
 
 include("core", "fabric-26", "fabric-1.21")

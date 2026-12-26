@@ -8,7 +8,7 @@ import kotlin.io.path.readText
 import kotlin.io.path.writeText
 
 /**
- * Thread-safe loader/persister for [OtterMapConfig] backed by `config/ottermap.json`.
+ * Thread-safe loader/persister for [OtterMapConfig] backed by `config/stitchmap.json`.
  */
 class ConfigStore(val path: Path) {
     private val lock = Any()
