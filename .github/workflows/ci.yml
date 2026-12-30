@@ -23,38 +23,11 @@ jobs:
           distribution: temurin
           java-version: '25'
 
-      - name: Verify zero Java source files
-        run: |
-          if find . -name '*.java' -not -path './.gradle/*' | grep -q .; then
-            echo "Found unexpected .java files:"
-            find . -name '*.java' -not -path './.gradle/*'
-            exit 1
-          fi
+      - name: Lint
+        run: make lint
 
-      - name: Verify pure Kotlin core has no MC/Fabric imports
-        run: |
-          if grep -rnE 'net\.(minecraft|fabricmc)' core/src/; then
-            echo "Forbidden Minecraft/Fabric import found in core/"
-            exit 1
-          fi
-
-      - name: Test core and build Fabric jars
-        run: ./gradlew :core:test :fabric-26:build :fabric-26:compileGametestKotlin :fabric-1.21:build :fabric-1.21:compileGametestKotlin --no-daemon
-
-      - name: Verify slim jars without native libraries
-        run: |
-          for jar in \
-            fabric-26/build/libs/stitchmap-0.2.0+mc26.4.jar \
-            fabric-1.21/build/libs/stitchmap-0.2.0+mc1.21.4.jar; do
-            test -f "$jar"
-            size=$(stat -c%s "$jar")
-            echo "$jar: $size bytes"
-            test "$size" -lt 614400
-            if jar tf "$jar" | grep -E '\.(so|dll|dylib)$'; then
-              echo "Unexpected native library in $jar"
-              exit 1
-            fi
-          done
+      - name: Test and verify slim jars
+        run: make test
 
       - name: Upload MC 26.4 jar
         uses: actions/upload-artifact@v4
