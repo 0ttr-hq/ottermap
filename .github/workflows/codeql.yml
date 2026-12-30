@@ -19,6 +19,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Note: java-kotlin analysis is deferred because ottermap uses Kotlin 2.5.0
+  # and CodeQL currently supports Kotlin versions below 2.4.30.
   analyze-actions:
     name: Analyze (actions)
     runs-on: ubuntu-latest
@@ -36,36 +38,3 @@ jobs:
         uses: github/codeql-action/analyze@v3
         with:
           category: "/language:actions"
-
-  analyze-kotlin:
-    name: Analyze (java-kotlin)
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up JDK 21
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "21"
-
-      - name: Set up JDK 25
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "25"
-
-      - name: Initialize CodeQL
-        uses: github/codeql-action/init@v3
-        with:
-          languages: java-kotlin
-          build-mode: manual
-
-      - name: Build Kotlin targets
-        run: ./gradlew :core:compileKotlin :fabric-26:compileKotlin :fabric-1.21:compileKotlin --no-daemon
-
-      - name: Perform CodeQL Analysis
-        uses: github/codeql-action/analyze@v3
-        with:
-          category: "/language:java-kotlin"
